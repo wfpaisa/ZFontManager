@@ -178,6 +178,8 @@ function FilterMenu() {
   const setOnlineLicense = useFontStore((s) => s.setOnlineLicense);
   const onlineVariableOnly = useFontStore((s) => s.onlineVariableOnly);
   const setOnlineVariableOnly = useFontStore((s) => s.setOnlineVariableOnly);
+  const onlineInstalledOnly = useFontStore((s) => s.onlineInstalledOnly);
+  const setOnlineInstalledOnly = useFontStore((s) => s.setOnlineInstalledOnly);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
@@ -185,7 +187,7 @@ function FilterMenu() {
   const listRef = useRef<HTMLUListElement>(null);
 
   const activeCount = online
-    ? (onlineCategory ? 1 : 0) + (onlineLicense ? 1 : 0) + (onlineVariableOnly ? 1 : 0)
+    ? (onlineCategory ? 1 : 0) + (onlineLicense ? 1 : 0) + (onlineVariableOnly ? 1 : 0) + (onlineInstalledOnly ? 1 : 0)
     : classFilter.length +
     scriptFilter.length +
     formatFilter.length +
@@ -233,6 +235,12 @@ function FilterMenu() {
           label: t("online.variableOnly"),
           on: onlineVariableOnly,
           toggle: () => setOnlineVariableOnly(!onlineVariableOnly),
+        },
+        {
+          id: "installed",
+          label: t("online.installedOnly"),
+          on: onlineInstalledOnly,
+          toggle: () => setOnlineInstalledOnly(!onlineInstalledOnly),
         },
       ],
     },
@@ -399,6 +407,7 @@ function FilterMenu() {
                         setOnlineCategory(null);
                         setOnlineLicense(null);
                         setOnlineVariableOnly(false);
+                        setOnlineInstalledOnly(false);
                       } else {
                         useFontStore.getState().clearFilters();
                       }

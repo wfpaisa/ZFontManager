@@ -70,6 +70,7 @@ function GoogleBrowser() {
   const category = useFontStore((s) => s.onlineCategory);
   const license = useFontStore((s) => s.onlineLicense);
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
+  const installedOnly = useFontStore((s) => s.onlineInstalledOnly);
   const storedSort = useFontStore((s) => s.onlineSort);
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
   const downloading = useFontStore((s) => s.onlineDownloading);
@@ -101,10 +102,11 @@ function GoogleBrowser() {
       if (category && f.category !== category) return false;
       if (license && f.license !== license) return false;
       if (variableOnly && !f.variable) return false;
+      if (installedOnly && !isGoogleInstalled(installedNames, f.family)) return false;
       return true;
     });
     return sortOnline(out, sort);
-  }, [families, query, category, license, variableOnly, sort]);
+  }, [families, query, category, license, variableOnly, installedOnly, installedNames, sort]);
 
   const size = SIZES[sizeIndex];
   const cardEstimate = 120 + size * 1.5;

@@ -616,6 +616,7 @@
   "online.categories": "カテゴリ",
   "online.licences": "ライセンス",
   "online.variableOnly": "バリアブルのみ",
+  "online.installedOnly": "インストール済みのみ",
   "online.showing": "{total} ファミリー中 {shown} 件",
   "online.refresh": "更新",
   "online.sources": "フォントの提供元",

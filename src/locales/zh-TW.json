@@ -616,6 +616,7 @@
   "online.categories": "分類",
   "online.licences": "授權",
   "online.variableOnly": "僅可變字型",
+  "online.installedOnly": "僅已安裝",
   "online.showing": "共 {total} 個字型家族，顯示 {shown} 個",
   "online.refresh": "重新整理",
   "online.sources": "字型來源",

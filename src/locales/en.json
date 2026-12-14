@@ -634,6 +634,7 @@
   "online.categories": "Categories",
   "online.licences": "Licences",
   "online.variableOnly": "Variable only",
+  "online.installedOnly": "Installed only",
   "online.showing": "{shown} of {total} families",
   "online.refresh": "Refresh",
   "online.sources": "Font source",

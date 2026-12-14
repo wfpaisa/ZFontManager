@@ -137,6 +137,7 @@ interface FontStore {
   onlineCategory: string | null;
   onlineLicense: string | null;
   onlineVariableOnly: boolean;
+  onlineInstalledOnly: boolean;
   onlineDetail: OnlineFamilyDetail | null;
   onlineDetailLoading: boolean;
   onlinePreviewPath: string | null;
@@ -264,6 +265,7 @@ interface FontStore {
   setOnlineCategory: (c: string | null) => void;
   setOnlineLicense: (l: string | null) => void;
   setOnlineVariableOnly: (on: boolean) => void;
+  setOnlineInstalledOnly: (on: boolean) => void;
   openOnlineFamily: (id: string) => Promise<void>;
   closeOnlineFamily: () => void;
   installOnlineFamily: (id: string) => Promise<void>;
@@ -418,6 +420,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   onlineCategory: null,
   onlineLicense: null,
   onlineVariableOnly: false,
+  onlineInstalledOnly: false,
   onlineDetail: null,
   onlineDetailLoading: false,
   onlinePreviewPath: null,
@@ -1549,6 +1552,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   setOnlineCategory: (onlineCategory) => set({ onlineCategory }),
   setOnlineLicense: (onlineLicense) => set({ onlineLicense }),
   setOnlineVariableOnly: (onlineVariableOnly) => set({ onlineVariableOnly }),
+  setOnlineInstalledOnly: (onlineInstalledOnly) => set({ onlineInstalledOnly }),
 
   openOnlineFamily: async (id) => {
     set({ onlineDetailLoading: true, onlineDetail: null, onlinePreviewPath: null });

@@ -634,6 +634,7 @@
   "online.categories": "Kategorien",
   "online.licences": "Lizenzen",
   "online.variableOnly": "Nur variable",
+  "online.installedOnly": "Nur installierte",
   "online.showing": "{shown} von {total} Familien",
   "online.refresh": "Aktualisieren",
   "online.sources": "Schriftquelle",

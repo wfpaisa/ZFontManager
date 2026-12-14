@@ -670,6 +670,7 @@
   "online.categories": "Категории",
   "online.licences": "Лицензии",
   "online.variableOnly": "Только вариативные",
+  "online.installedOnly": "Только установленные",
   "online.showing": "{shown} из {total} семейств",
   "online.refresh": "Обновить",
   "online.sources": "Источник шрифтов",

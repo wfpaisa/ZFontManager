@@ -634,6 +634,7 @@
   "online.categories": "Kategóriák",
   "online.licences": "Licencek",
   "online.variableOnly": "Csak változtatható betűtípusok",
+  "online.installedOnly": "Csak telepítettek",
   "online.showing": "{shown}/{total} betűcsalád",
   "online.refresh": "Frissítés",
   "online.sources": "Betűtípusok forrása",

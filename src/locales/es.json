@@ -652,6 +652,7 @@
   "online.categories": "Categorías",
   "online.licences": "Licencias",
   "online.variableOnly": "Solo variables",
+  "online.installedOnly": "Solo instaladas",
   "online.showing": "{shown} de {total} familias",
   "online.refresh": "Actualizar",
   "online.sources": "Origen de las fuentes",

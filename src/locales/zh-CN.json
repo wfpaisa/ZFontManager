@@ -624,6 +624,7 @@
   "online.categories": "分类",
   "online.licences": "许可证",
   "online.variableOnly": "仅可变字体",
+  "online.installedOnly": "仅已安装",
   "online.showing": "共 {total} 个字体家族，显示 {shown} 个",
   "online.refresh": "刷新",
   "online.sources": "字体来源",

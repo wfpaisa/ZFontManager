@@ -4,6 +4,23 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.25.0] — 2026-12-14
+
+### Added
+
+- **Installed only filter in Online.** The filter menu keeps only the
+  families that this section installed, which are the ones tagged Online. A
+  font of the same name that was already on the system doesn't count.
+- **Send an installed family to a collection from Online.** Right-click a
+  card, row or cover tile of an installed family for the same Collections
+  block as the library, with a check per collection and New collection.
+
+### Changed
+
+- **The open family stands out.** The card, row or cover tile whose details
+  are open in the side panel gets the selected look, from the click until the
+  panel closes.
+
 ## [0.24.0] — 2026-12-14
 
 ### Added

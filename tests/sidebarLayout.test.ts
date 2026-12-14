@@ -7,7 +7,7 @@ import {
   mergeOrder,
   moveItem,
   normalizeOrder,
-  PANEL_MAX_WIDTH,
+  PANEL_MAX_RATIO,
   PANEL_MIN_WIDTH,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
@@ -51,9 +51,15 @@ test("the sidebar width stays inside its limits", () => {
   assert.equal(clampSidebarWidth(300.6), 301);
 });
 
-test("the detail panel can be dragged up to 900 px and no narrower than 300 px", () => {
-  assert.equal(PANEL_MAX_WIDTH, 900);
-  assert.equal(clampPanelWidth(5000), PANEL_MAX_WIDTH);
-  assert.equal(clampPanelWidth(700), 700);
-  assert.equal(clampPanelWidth(10), PANEL_MIN_WIDTH);
+test("the detail panel can be dragged up to 70% of the window and no narrower than 300 px", () => {
+  assert.equal(PANEL_MAX_RATIO, 0.7);
+  assert.equal(clampPanelWidth(5000, 1920), 1344);
+  assert.equal(clampPanelWidth(1000, 1920), 1000);
+  assert.equal(clampPanelWidth(10, 1920), PANEL_MIN_WIDTH);
+});
+
+test("in a small window the panel keeps its 300 px minimum", () => {
+  assert.equal(clampPanelWidth(5000, 400), PANEL_MIN_WIDTH);
+  assert.equal(clampPanelWidth(500, 1000), 500);
+  assert.equal(clampPanelWidth(900, 1000), 700);
 });

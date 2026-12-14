@@ -8,7 +8,7 @@ import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
 import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
-import { PANEL_DEFAULT_WIDTH } from "../lib/sidebarLayout";
+import { PANEL_DEFAULT_WIDTH, PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
@@ -721,7 +721,7 @@ export function DetailPanel() {
       {family && lead && (
         <motion.aside
           className="detail glass-e3"
-          style={{ width: panelWidth }}
+          style={{ width: panelWidth, maxWidth: `${PANEL_MAX_RATIO * 100}vw` }}
           initial={{ x: panelWidth, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: panelWidth, opacity: 0, transition: panelExit }}

@@ -18,10 +18,12 @@ export const SIDEBAR_MAX_WIDTH = 420;
 // the saved preference can't disagree about them.
 export const PANEL_DEFAULT_WIDTH = 348;
 export const PANEL_MIN_WIDTH = 300;
-export const PANEL_MAX_WIDTH = 900;
+// At most this share of the window, so the list behind it never disappears.
+export const PANEL_MAX_RATIO = 0.7;
 
-export function clampPanelWidth(w: number): number {
-  return Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, w)));
+export function clampPanelWidth(w: number, viewportWidth: number): number {
+  const max = Math.max(PANEL_MIN_WIDTH, Math.floor(viewportWidth * PANEL_MAX_RATIO));
+  return Math.round(Math.min(max, Math.max(PANEL_MIN_WIDTH, w)));
 }
 
 export function clampSidebarWidth(w: number): number {

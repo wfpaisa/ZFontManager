@@ -488,7 +488,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
           : "name",
         panelWidth:
           typeof prefs.panelWidth === "number"
-            ? clampPanelWidth(prefs.panelWidth)
+            ? clampPanelWidth(prefs.panelWidth, window.innerWidth)
             : PANEL_DEFAULT_WIDTH,
         motionPref: prefs.motionPref === "reduced" ? "reduced" : "system",
         transparencyPref: prefs.transparencyPref === "reduced" ? "reduced" : "full",
@@ -1686,7 +1686,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   setDuplicateReport: (duplicateReport) => set({ duplicateReport }),
 
   setPanelWidth: (panelWidth) => {
-    set({ panelWidth: clampPanelWidth(panelWidth) });
+    set({ panelWidth: clampPanelWidth(panelWidth, window.innerWidth) });
     persistPrefs(get);
   },
 

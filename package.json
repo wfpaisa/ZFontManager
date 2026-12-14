@@ -25,6 +25,7 @@
     "test": "node --test \"tests/**/*.test.ts\"",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
+    "tauri:appimage": "NO_STRIP=true tauri build --bundles appimage",
     "i18n:check": "node check-locales.mjs"
   },
   "dependencies": {

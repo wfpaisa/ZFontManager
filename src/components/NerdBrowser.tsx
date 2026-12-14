@@ -1,8 +1,10 @@
 import { motion } from "motion/react";
 import { Globe, RefreshCw } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { spring } from "../design/springs";
-import { useFontStore } from "../state/fontStore";
+import { SIZES, useFontStore } from "../state/fontStore";
+import { nerdFontName, useNerdPreview } from "../lib/cardPreview";
+import { previewText } from "../lib/familyState";
 import { useT } from "../lib/i18n";
 import type { NerdFamily } from "../lib/ipc";
 import { ago } from "../lib/ago";
@@ -41,6 +43,12 @@ export function NerdBrowser() {
   // The top bar search box is the one search field of the Online section.
   const query = useDeferredValue(useFontStore((s) => s.search));
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
+  const sampleText = useFontStore((s) => s.sampleText);
+  const previewUppercase = useFontStore((s) => s.previewUppercase);
+  const sizeIndex = useFontStore((s) => s.sizeIndex);
+  const size = SIZES[sizeIndex];
+  const rowSample = Math.min(size, 28);
+  const sampleFor = (f: NerdFamily) => previewText(sampleText, f.original, previewUppercase);
 
   useEffect(() => {
     if (families === null && !loading && !error) void load(false);
@@ -107,84 +115,182 @@ export function NerdBrowser() {
           items={visible}
           layout={layout}
           getKey={(f) => f.id}
-          cardEstimate={150}
+          cardEstimate={140 + size * 1.5}
           listClass="online-cols online-cols-nerd"
-          listRowHeight={44}
+          listRowHeight={Math.max(44, Math.round(rowSample * 1.35) + 18)}
           listHeader={
             <>
               <span>{t("list.family")}</span>
+              <span>{t("top.sampleAria")}</span>
               <span />
               <span>{t("detail.license")}</span>
               <span />
             </>
           }
           renderCard={(f) => (
-            <motion.article
-              className="family-card"
-              tabIndex={0}
-              role="button"
-              aria-label={f.family}
-              onClick={() => void openFamily(f.id)}
-              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
-              whileHover={{ y: -1 }}
-              transition={spring}
-            >
-              <header className="card-head">
-                <span className="card-name">{f.family}</span>
-                <span className="card-count">{f.original}</span>
-                <span className="card-spacer" />
-                <span className="card-count">{f.licenseShort}</span>
-                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
-              </header>
-              {f.description && <p className="nerd-desc">{f.description}</p>}
-            </motion.article>
+            <NerdCard
+              f={f}
+              installed={isInstalled(f)}
+              text={sampleFor(f)}
+              size={size}
+              onOpen={() => void openFamily(f.id)}
+            />
           )}
           renderRow={(f) => (
-            <div
-              className="list-row online-cols online-cols-nerd"
-              role="button"
-              tabIndex={0}
-              aria-label={f.family}
-              style={{ width: "100%", height: "100%" }}
-              onClick={() => void openFamily(f.id)}
-              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
-            >
-              <span className="row-name">{f.family}</span>
-              <span className="col-text">{f.original}</span>
-              <span className="col-text">{f.licenseShort}</span>
-              <span className="col-status">
-                <OnlineInstall
-                  installed={isInstalled(f)}
-                  busy={downloading === `nerd:${f.id}`}
-                  locked={!!downloading}
-                  onInstall={() => void install(f.id, NERD_DEFAULT_VARIANTS)}
-                />
-              </span>
-            </div>
+            <NerdRow
+              f={f}
+              installed={isInstalled(f)}
+              text={sampleFor(f)}
+              size={rowSample}
+              busy={downloading === `nerd:${f.id}`}
+              locked={!!downloading}
+              onOpen={() => void openFamily(f.id)}
+              onInstall={() => void install(f.id, NERD_DEFAULT_VARIANTS)}
+            />
           )}
           renderTile={(f) => (
-            <article
-              className="cover-card"
-              tabIndex={0}
-              role="button"
-              aria-label={f.family}
-              onClick={() => void openFamily(f.id)}
-              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
-            >
-              <div className="cover-art" style={{ ["--cover-hue" as string]: coverHue(f.family) }}>
-                <span className="cover-specimen nerd-tile-desc">{f.description || f.original}</span>
-              </div>
-              <footer className="cover-foot">
-                <div className="cover-titles">
-                  <span className="card-name">{f.family}</span>
-                  <span className="cover-meta">{f.original}</span>
-                </div>
-                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
-              </footer>
-            </article>
+            <NerdTile
+              f={f}
+              installed={isInstalled(f)}
+              text={sampleFor(f)}
+              size={size}
+              onOpen={() => void openFamily(f.id)}
+            />
           )}
         />
       )}
     </div>
+  );
+}
+
+interface NerdItemProps {
+  f: NerdFamily;
+  installed: boolean;
+  text: string;
+  size: number;
+  onOpen: () => void;
+}
+
+// The sample in the family's own font (its unpatched file), fetched when the
+// item scrolls into view.
+function NerdSample({ preview, f, text, size }: { preview: string; f: NerdFamily; text: string; size: number }) {
+  const t = useT();
+  if (preview === "loaded") {
+    return <span style={{ fontFamily: `"${nerdFontName(f.id)}"`, fontSize: size }}>{text}</span>;
+  }
+  if (preview === "pending") return <span className="skeleton preview-skeleton" style={{ height: size, width: "60%" }} />;
+  return <span className="online-card-none">{t("online.openForPreview")}</span>;
+}
+
+function NerdCard({ f, installed, text, size, onOpen }: NerdItemProps) {
+  const t = useT();
+  const ref = useRef<HTMLElement>(null);
+  const preview = useNerdPreview(f.id, ref);
+  return (
+    <motion.article
+      ref={ref}
+      className="family-card"
+      tabIndex={0}
+      role="button"
+      aria-label={f.family}
+      onClick={onOpen}
+      onKeyDown={(e) => openOnKey(e, onOpen)}
+      whileHover={{ y: -1 }}
+      transition={spring}
+    >
+      <header className="card-head">
+        <span className="card-name">{f.family}</span>
+        <span className="card-count">{f.original}</span>
+        <span className="card-spacer" />
+        <span className="card-count">{f.licenseShort}</span>
+        {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+      </header>
+      <div className="card-preview-wrap">
+        <div className="card-preview" style={{ minHeight: size * 1.35 }}>
+          {preview === "loaded" ? (
+            <p className="preview-text" style={{ fontFamily: `"${nerdFontName(f.id)}"`, fontSize: size }}>
+              {text}
+            </p>
+          ) : preview === "pending" ? (
+            <span className="skeleton preview-skeleton" style={{ height: size * 1.1 }} />
+          ) : (
+            <p className="preview-text preview-failed">{t("online.openForPreview")}</p>
+          )}
+        </div>
+      </div>
+      {f.description && <p className="nerd-desc">{f.description}</p>}
+    </motion.article>
+  );
+}
+
+function NerdRow({
+  f,
+  installed,
+  text,
+  size,
+  busy,
+  locked,
+  onOpen,
+  onInstall,
+}: NerdItemProps & { busy: boolean; locked: boolean; onInstall: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const preview = useNerdPreview(f.id, ref);
+  return (
+    <div
+      ref={ref}
+      className="list-row online-cols online-cols-nerd"
+      role="button"
+      tabIndex={0}
+      aria-label={f.family}
+      style={{ width: "100%", height: "100%" }}
+      onClick={onOpen}
+      onKeyDown={(e) => openOnKey(e, onOpen)}
+    >
+      <span className="row-name">{f.family}</span>
+      <span className="col-sample" aria-hidden="true">
+        <NerdSample preview={preview} f={f} text={text} size={size} />
+      </span>
+      <span className="col-text">{f.original}</span>
+      <span className="col-text">{f.licenseShort}</span>
+      <span className="col-status">
+        <OnlineInstall installed={installed} busy={busy} locked={locked} onInstall={onInstall} />
+      </span>
+    </div>
+  );
+}
+
+function NerdTile({ f, installed, text, size, onOpen }: NerdItemProps) {
+  const t = useT();
+  const ref = useRef<HTMLElement>(null);
+  const preview = useNerdPreview(f.id, ref);
+  return (
+    <article
+      ref={ref}
+      className="cover-card"
+      tabIndex={0}
+      role="button"
+      aria-label={f.family}
+      onClick={onOpen}
+      onKeyDown={(e) => openOnKey(e, onOpen)}
+    >
+      <div className="cover-art" style={{ ["--cover-hue" as string]: coverHue(f.family) }}>
+        {preview === "loaded" ? (
+          <span className="cover-specimen" style={{ fontFamily: `"${nerdFontName(f.id)}"`, fontSize: Math.min(size, 44) }}>
+            {text}
+          </span>
+        ) : preview === "pending" ? (
+          <span className="skeleton preview-skeleton" style={{ width: "70%" }} />
+        ) : (
+          <span className="online-card-none">{t("online.openForPreview")}</span>
+        )}
+      </div>
+      <footer className="cover-foot">
+        <div className="cover-titles">
+          <span className="card-name">{f.family}</span>
+          <span className="cover-meta">{f.original}</span>
+        </div>
+        {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+      </footer>
+    </article>
   );
 }

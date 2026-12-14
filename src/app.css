@@ -4182,7 +4182,7 @@ div.list-row {
   color: var(--text-tertiary);
 }
 .online-cols-nerd {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px 196px;
+  grid-template-columns: minmax(140px, 0.9fr) minmax(0, 2fr) minmax(0, 1fr) 72px 196px;
 }
 .nerd-tile-desc {
   font-size: var(--fs-13);

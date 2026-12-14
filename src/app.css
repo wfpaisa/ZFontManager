@@ -21,9 +21,19 @@
   height: 100%;
   position: relative;
   border: 1px solid var(--line);
+  border-radius: var(--win-r);
   background: var(--canvas);
   overflow: hidden;
   isolation: isolate;
+}
+
+/* Full-window scrims sit above the rounded frame, so they follow its corners. */
+.dropchoice,
+.dup-backdrop,
+.compare-backdrop,
+.palette-backdrop,
+.tour-layer {
+  border-radius: var(--win-r);
 }
 
 .app-frame::after {

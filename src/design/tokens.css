@@ -7,6 +7,7 @@
   --r-md: calc(8px * var(--rs));
   --r-lg: calc(11px * var(--rs));
   --r-xl: calc(14px * var(--rs));
+  --win-r: var(--r-xl);
 
   --ink-rgb: 233, 231, 239;
   --scrim-rgb: 14, 13, 18;
@@ -123,6 +124,10 @@ body,
   overflow: hidden;
 }
 
+:root[data-window] {
+  --win-r: 0px;
+}
+
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
@@ -147,7 +152,7 @@ body {
   font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--text-primary);
-  background: var(--canvas);
+  background: transparent;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;

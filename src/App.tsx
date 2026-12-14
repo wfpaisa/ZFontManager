@@ -189,6 +189,20 @@ export default function App() {
   const uiFont = useFontStore((s) => s.appearance.font);
   const fontsLoaded = useFontStore((s) => s.fonts.length > 0);
 
+  // The window corners are rounded (see --win-r); a maximized or fullscreen
+  // window has no corners to round, so it goes back to square.
+  useEffect(() => {
+    const win = getCurrentWindow();
+    const sync = async () => {
+      const state = (await win.isFullscreen()) ? "fullscreen" : (await win.isMaximized()) ? "maximized" : "";
+      if (state) document.documentElement.dataset.window = state;
+      else delete document.documentElement.dataset.window;
+    };
+    void sync();
+    const unlisten = win.onResized(() => void sync());
+    return () => void unlisten.then((fn) => fn());
+  }, []);
+
   useEffect(() => {
     void applyUiFont(uiFont, useFontStore.getState().fonts);
   }, [uiFont, fontsLoaded]);

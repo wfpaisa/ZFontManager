@@ -21,7 +21,7 @@ studio-bridge = ["dep:zsync-font-bridge"]
 
 [dependencies]
 zsync-font-bridge = { path = "crates/zsync-font-bridge", optional = true }
-tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png", "macos-private-api"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"

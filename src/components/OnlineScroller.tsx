@@ -9,8 +9,6 @@ import type { OnlineLayout } from "../lib/onlineLayout";
 // list of online families. It reuses their CSS classes, so grid, list and
 // cards look the same in Online as they do in the library.
 
-const LIST_ROW = 40;
-
 export interface OnlineScrollerProps<T> {
   items: T[];
   layout: OnlineLayout;
@@ -21,6 +19,8 @@ export interface OnlineScrollerProps<T> {
   listHeader: ReactNode;
   /** Class that sets the columns of the list header and rows. */
   listClass: string;
+  /** Height of one list row in px. */
+  listRowHeight: number;
   renderCard: (item: T) => ReactNode;
   renderRow: (item: T) => ReactNode;
   renderTile: (item: T) => ReactNode;
@@ -75,12 +75,12 @@ function CardScroller<T>({ items, getKey, cardEstimate, renderCard }: OnlineScro
   );
 }
 
-function ListScroller<T>({ items, getKey, listHeader, listClass, renderRow }: OnlineScrollerProps<T>) {
+function ListScroller<T>({ items, getKey, listHeader, listClass, listRowHeight, renderRow }: OnlineScrollerProps<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => LIST_ROW,
+    estimateSize: () => listRowHeight,
     overscan: 20,
     getItemKey: (i) => getKey(items[i]),
   });
@@ -98,7 +98,7 @@ function ListScroller<T>({ items, getKey, listHeader, listClass, renderRow }: On
                 top: 0,
                 left: 0,
                 width: "100%",
-                height: LIST_ROW,
+                height: listRowHeight,
                 transform: `translateY(${item.start}px)`,
               }}
             >

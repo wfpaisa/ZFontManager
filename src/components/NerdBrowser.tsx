@@ -11,10 +11,14 @@ import { ago } from "../lib/ago";
 import { previewText } from "../lib/familyState";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
+import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
+
 
 const REPO = "https://github.com/ryanoasis/nerd-fonts";
 const VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
+// What the detail dialog has ticked when it opens; the quick install uses it too.
+const DEFAULT_VARIANTS: NerdVariant[] = ["standard", "mono"];
 
 function compact(s: string): string {
   return s.toLowerCase().replace(/\s+/g, "");
@@ -56,7 +60,7 @@ export function NerdBrowser() {
   // The top bar search box is the one search field of the Online section.
   const query = useDeferredValue(useFontStore((s) => s.search));
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
-  const [variants, setVariants] = useState<NerdVariant[]>(["standard", "mono"]);
+  const [variants, setVariants] = useState<NerdVariant[]>(DEFAULT_VARIANTS);
 
   useEffect(() => {
     if (families === null && !loading && !error) void load(false);
@@ -129,6 +133,7 @@ export function NerdBrowser() {
           getKey={(f) => f.id}
           cardEstimate={150}
           listClass="online-cols online-cols-nerd"
+          listRowHeight={44}
           listHeader={
             <>
               <span>{t("list.family")}</span>
@@ -159,18 +164,27 @@ export function NerdBrowser() {
             </motion.article>
           )}
           renderRow={(f) => (
-            <button
+            <div
               className="list-row online-cols online-cols-nerd"
+              role="button"
+              tabIndex={0}
+              aria-label={f.family}
               style={{ width: "100%", height: "100%" }}
               onClick={() => void openFamily(f.id)}
+              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
             >
               <span className="row-name">{f.family}</span>
               <span className="col-text">{f.original}</span>
               <span className="col-text">{f.licenseShort}</span>
               <span className="col-status">
-                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+                <OnlineInstall
+                  installed={isInstalled(f)}
+                  busy={downloading === `nerd:${f.id}`}
+                  locked={!!downloading}
+                  onInstall={() => void install(f.id, DEFAULT_VARIANTS)}
+                />
               </span>
-            </button>
+            </div>
           )}
           renderTile={(f) => (
             <article

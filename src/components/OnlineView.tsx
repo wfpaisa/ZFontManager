@@ -8,6 +8,7 @@ import { useT } from "../lib/i18n";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
+import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 import { usePathFontCss } from "../lib/fontLoader";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
@@ -115,6 +116,7 @@ function GoogleBrowser() {
 
   const size = SIZES[sizeIndex];
   const cardEstimate = 120 + size * 1.5;
+  const rowSample = Math.min(size, 28);
 
   if (error && !families) {
     return (
@@ -162,9 +164,11 @@ function GoogleBrowser() {
           getKey={(f) => f.id}
           cardEstimate={cardEstimate}
           listClass="online-cols"
+          listRowHeight={Math.max(44, Math.round(rowSample * 1.35) + 18)}
           listHeader={
             <>
               <span>{t("list.family")}</span>
+              <span>{t("top.sampleAria")}</span>
               <span className="col-styles">{t("list.styles")}</span>
               <span>{t("online.categories")}</span>
               <span>{t("detail.license")}</span>
@@ -184,7 +188,12 @@ function GoogleBrowser() {
             <OnlineRow
               f={f}
               installed={installedNames.has(f.family.toLowerCase())}
+              text={previewText(sampleText, f.family, previewUppercase)}
+              size={rowSample}
+              busy={downloading === f.id}
+              locked={!!downloading}
               onOpen={() => void openFamily(f.id)}
+              onInstall={() => void install(f.id)}
             />
           )}
           renderTile={(f) => (
@@ -379,22 +388,51 @@ function OnlineCard({ f, installed, text, size, onOpen }: OnlineItemProps & { te
   );
 }
 
-// Same columns as the library's FontList rows.
-function OnlineRow({ f, installed, onOpen }: OnlineItemProps) {
+// The library's FontList row, plus a sample in the font and an install button.
+function OnlineRow({
+  f,
+  installed,
+  text,
+  size,
+  busy,
+  locked,
+  onOpen,
+  onInstall,
+}: OnlineItemProps & { text: string; size: number; busy: boolean; locked: boolean; onInstall: () => void }) {
   const t = useT();
+  const ref = useRef<HTMLElement>(null);
+  const preview = useSample(f, ref);
   return (
-    <button className="list-row online-cols" style={{ width: "100%", height: "100%" }} onClick={onOpen}>
+    <div
+      ref={ref as React.RefObject<HTMLDivElement>}
+      className="list-row online-cols"
+      role="button"
+      tabIndex={0}
+      aria-label={f.family}
+      style={{ width: "100%", height: "100%" }}
+      onClick={onOpen}
+      onKeyDown={openKeys(onOpen)}
+    >
       <span className="row-name">
         {f.variable && <span className="badge badge-variable row-badge">VAR</span>}
         {f.family}
+      </span>
+      <span className="col-sample" aria-hidden="true">
+        {preview === "loaded" ? (
+          <span style={{ fontFamily: `"${cardFontName(f.id)}"`, fontSize: size }}>{text}</span>
+        ) : preview === "pending" ? (
+          <span className="skeleton preview-skeleton" style={{ height: size, width: "60%" }} />
+        ) : (
+          <span className="online-card-none">{t("online.openForPreview")}</span>
+        )}
       </span>
       <span className="col-styles tabular">{styleTotal(f)}</span>
       <span className="col-text">{t(catKey(f.category))}</span>
       <span className="col-text">{licenseShort(f.license)}</span>
       <span className="col-status">
-        {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+        <OnlineInstall installed={installed} busy={busy} locked={locked} onInstall={onInstall} />
       </span>
-    </button>
+    </div>
   );
 }
 

@@ -4098,9 +4098,40 @@ h2.detail-title.copy-name {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
 }
-/* List view columns: family | styles | category | licence | in library */
+/* List view columns: family | sample | styles | category | licence | install */
 .online-cols {
-  grid-template-columns: minmax(0, 1fr) 72px 130px 90px 110px;
+  grid-template-columns: minmax(140px, 0.9fr) minmax(0, 2fr) 56px 110px 72px 100px;
+}
+div.list-row {
+  cursor: pointer;
+}
+.list-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.online-cols .col-sample {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.35;
+  color: var(--specimen);
+}
+.online-install {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 999px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transition: filter var(--t-quick) ease, opacity var(--t-quick) ease;
+}
+.online-install:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.online-install:disabled {
+  opacity: 0.45;
 }
 .online-cols .col-text {
   overflow: hidden;
@@ -4140,7 +4171,7 @@ h2.detail-title.copy-name {
   color: var(--text-tertiary);
 }
 .online-cols-nerd {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px 110px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px 100px;
 }
 .nerd-tile-desc {
   font-size: var(--fs-13);

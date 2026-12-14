@@ -409,10 +409,10 @@ pub fn empty_trash() -> Result<(), String> {
     }
     let mut errors = Vec::new();
     for entry in list_trash() {
-        if entry.original_path == entry.trashed_path {
-            continue;
-        }
-        if let Err(e) = recycle(Path::new(&entry.trashed_path)) {
+        // A linked font was only unlinked, its file still sits where the user
+        // keeps it; deleting it from the trash sends that file to the system
+        // trash as well.
+        if let Err(e) = recycle_if_present(&entry.trashed_path) {
             errors.push(e);
         }
     }
@@ -423,19 +423,27 @@ pub fn empty_trash() -> Result<(), String> {
     Ok(())
 }
 
+fn recycle_if_present(path: &str) -> Result<(), String> {
+    let p = Path::new(path);
+    if p.exists() {
+        recycle(p)?;
+    }
+    Ok(())
+}
+
 pub fn delete_trash_entry(entry_id: &str) -> Result<(), String> {
     let entry = list_trash()
         .into_iter()
         .find(|t| t.id == entry_id)
         .ok_or("trash entry not found")?;
+    recycle_if_present(&entry.trashed_path)?;
     if entry.original_path == entry.trashed_path {
         if let Some(sidecar) = find_sidecar(&crate::store::trash_dir(), entry_id) {
             fs::remove_file(sidecar).map_err(|e| e.to_string())?;
         }
-        return Ok(());
+    } else {
+        remove_sidecar(&entry.trashed_path);
     }
-    recycle(Path::new(&entry.trashed_path))?;
-    remove_sidecar(&entry.trashed_path);
     Ok(())
 }
 

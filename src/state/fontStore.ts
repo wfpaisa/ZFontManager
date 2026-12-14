@@ -21,6 +21,7 @@ import {
 } from "../lib/ipc";
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
 import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
+import { DEFAULT_ONLINE_SORT, parseOnlineSort, type OnlineSort } from "../lib/onlineSort";
 import { folderGroups, inFolder } from "../lib/folders";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
@@ -183,6 +184,7 @@ interface FontStore {
   previewUppercase: boolean;
   specimenScheme: SpecimenScheme;
   sort: SortMode;
+  onlineSort: OnlineSort;
   search: string;
 
   classFilter: Classification[];
@@ -300,6 +302,7 @@ interface FontStore {
   setPreviewUppercase: (on: boolean) => void;
   setSpecimenScheme: (scheme: SpecimenScheme) => void;
   setSort: (s: SortMode) => void;
+  setOnlineSort: (s: OnlineSort) => void;
   setSearch: (s: string) => void;
   toggleClassFilter: (c: Classification) => void;
   toggleScriptFilter: (s: string) => void;
@@ -358,6 +361,7 @@ function persistPrefs(get: () => FontStore) {
       previewUppercase: s.previewUppercase,
       specimenScheme: s.specimenScheme,
       sort: s.sort,
+      onlineSort: s.onlineSort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
       transparencyPref: s.transparencyPref,
@@ -452,6 +456,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   previewUppercase: false,
   specimenScheme: "dark",
   sort: "name",
+  onlineSort: DEFAULT_ONLINE_SORT,
   search: "",
   classFilter: [],
   scriptFilter: [],
@@ -495,6 +500,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
+        onlineSort: parseOnlineSort(prefs.onlineSort),
         panelWidth:
           typeof prefs.panelWidth === "number"
             ? clampPanelWidth(prefs.panelWidth, window.innerWidth)
@@ -1779,6 +1785,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
   setSort: (sort) => {
     set({ sort });
+    persistPrefs(get);
+  },
+  setOnlineSort: (onlineSort) => {
+    set({ onlineSort });
     persistPrefs(get);
   },
   setSearch: (search) => set({ search }),

@@ -23,6 +23,7 @@ import { springSnappy, springSoft } from "../design/springs";
 import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
 import type { Classification, FontFormat } from "../lib/ipc";
 import { useLocalePref, useT, type TKey } from "../lib/i18n";
+import { onlineSortModes, effectiveOnlineSort, type OnlineSort } from "../lib/onlineSort";
 import { licenseShort, onlineCatKey, ONLINE_CATEGORIES, ONLINE_LICENSES } from "../lib/onlineFilters";
 
 const SORT_MODES = ["name", "styles", "size", "glyphs"] as const satisfies readonly SortMode[];
@@ -39,18 +40,31 @@ const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
 const FEATURE_FILTERS = ["swsh", "salt", "dlig", "smcp", "onum", "frac"] as const;
 const SOURCE_FILTERS = ["all", "system", "user"] as const;
 
-// Google Fonts only knows a name and a style count; size and glyph count
-// need the font files, which an online family doesn't have yet.
-const ONLINE_SORT_MODES = ["name", "styles"] as const satisfies readonly SortMode[];
+// The online catalogue sorts the way the Google Fonts site does. Size and
+// glyph count need the font files, which an online family doesn't have yet.
+const ONLINE_SORT_KEYS: Record<OnlineSort, TKey> = {
+  trending: "sort.trending",
+  popular: "sort.popular",
+  newest: "sort.newest",
+  name: "sort.name",
+  styles: "sort.styles",
+};
 
 function SortMenu() {
   const t = useT();
   const online = useFontStore((s) => s.nav.kind === "online");
-  const stored = useFontStore((s) => s.sort);
+  const storedLocal = useFontStore((s) => s.sort);
+  const storedOnline = useFontStore((s) => s.onlineSort);
+  const onlineFamilies = useFontStore((s) => s.onlineFamilies);
   const setSort = useFontStore((s) => s.setSort);
+  const setOnlineSort = useFontStore((s) => s.setOnlineSort);
   const [open, setOpen] = useState(false);
-  const modes: readonly SortMode[] = online ? ONLINE_SORT_MODES : SORT_MODES;
-  const sort = modes.includes(stored) ? stored : "name";
+  const modes: readonly string[] = online ? onlineSortModes(onlineFamilies) : SORT_MODES;
+  const sort: string = online
+    ? effectiveOnlineSort(storedOnline, onlineFamilies)
+    : modes.includes(storedLocal) ? storedLocal : "name";
+  const keys: Record<string, TKey> = online ? ONLINE_SORT_KEYS : SORT_KEYS;
+  const pick = (mode: string) => (online ? setOnlineSort(mode as OnlineSort) : setSort(mode as SortMode));
 
   return (
     <div className="sort-wrap" data-tour="sort">
@@ -59,12 +73,12 @@ function SortMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={t(SORT_KEYS[sort])}
-        title={t(SORT_KEYS[sort])}
+        aria-label={t(keys[sort])}
+        title={t(keys[sort])}
         whileTap={{ scale: 0.96 }}
       >
         <ArrowUpDown size={13} strokeWidth={1.5} />
-        <span className="topbar-label">{t(SORT_KEYS[sort])}</span>
+        <span className="topbar-label">{t(keys[sort])}</span>
       </motion.button>
       <AnimatePresence>
         {open && (
@@ -85,11 +99,11 @@ function SortMenu() {
                     aria-selected={sort === mode}
                     className={sort === mode ? "sort-item sort-active" : "sort-item"}
                     onClick={() => {
-                      setSort(mode);
+                      pick(mode);
                       setOpen(false);
                     }}
                   >
-                    <span>{t(SORT_KEYS[mode])}</span>
+                    <span>{t(keys[mode])}</span>
                     {sort === mode && <Check size={13} strokeWidth={2} />}
                   </button>
                 </li>

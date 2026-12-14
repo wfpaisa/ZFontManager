@@ -20,6 +20,14 @@ pub struct CatalogueFamily {
     pub variable: bool,
     pub license: String,
     pub last_modified: String,
+    /// Google's own ranks, 1 = best. 0 means Google didn't say.
+    #[serde(default)]
+    pub popularity: u32,
+    #[serde(default)]
+    pub trending: u32,
+    /// The day Google added the family, `YYYY-MM-DD`, or empty.
+    #[serde(default)]
+    pub date_added: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { spring } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
+import { effectiveOnlineSort, sortOnline } from "../lib/onlineSort";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
@@ -69,7 +70,7 @@ function GoogleBrowser() {
   const category = useFontStore((s) => s.onlineCategory);
   const license = useFontStore((s) => s.onlineLicense);
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
-  const sort = useFontStore((s) => s.sort);
+  const storedSort = useFontStore((s) => s.onlineSort);
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
   const downloading = useFontStore((s) => s.onlineDownloading);
   const sampleText = useFontStore((s) => s.sampleText);
@@ -90,6 +91,8 @@ function GoogleBrowser() {
     [installedFamilies],
   );
 
+  const sort = effectiveOnlineSort(storedSort, families);
+
   const visible = useMemo(() => {
     if (!families) return [];
     const q = query.toLowerCase();
@@ -100,12 +103,7 @@ function GoogleBrowser() {
       if (variableOnly && !f.variable) return false;
       return true;
     });
-    // The catalogue already arrives sorted by name.
-    if (sort === "styles") {
-      const count = (f: OnlineFamily) => f.weights.length * f.styles.length;
-      out.sort((a, b) => count(b) - count(a) || a.family.localeCompare(b.family));
-    }
-    return out;
+    return sortOnline(out, sort);
   }, [families, query, category, license, variableOnly, sort]);
 
   const size = SIZES[sizeIndex];

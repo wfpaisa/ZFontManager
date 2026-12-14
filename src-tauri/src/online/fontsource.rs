@@ -4,6 +4,8 @@ use serde::Deserialize;
 use std::fs;
 
 pub const LIST_URL: &str = "https://api.fontsource.org/v1/fonts";
+/// The list the Google Fonts site itself sorts by. Fontsource has no ranks.
+pub const GOOGLE_META_URL: &str = "https://fonts.google.com/metadata/fonts";
 pub const CDN_BASE: &str = "https://cdn.jsdelivr.net/fontsource/fonts";
 const CARD_MAX_BYTES: usize = 2 * 1024 * 1024;
 
@@ -27,6 +29,55 @@ struct ApiFamily {
     last_modified: String,
     #[serde(default, rename = "type")]
     kind: String,
+}
+
+#[derive(Deserialize)]
+struct GoogleList {
+    #[serde(rename = "familyMetadataList")]
+    families: Vec<GoogleFamily>,
+}
+
+#[derive(Deserialize)]
+struct GoogleFamily {
+    family: String,
+    #[serde(default)]
+    popularity: u32,
+    #[serde(default)]
+    trending: u32,
+    #[serde(default, rename = "dateAdded")]
+    date_added: String,
+}
+
+/// Copies Google's popularity, trending rank and date added onto the
+/// catalogue, matching by family name. Returns how many families matched.
+pub fn apply_ranks(families: &mut [CatalogueFamily], json: &str) -> Result<usize, String> {
+    let list: GoogleList = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    let by_name: std::collections::HashMap<String, GoogleFamily> = list
+        .families
+        .into_iter()
+        .map(|g| (g.family.to_lowercase(), g))
+        .collect();
+    let mut matched = 0;
+    for f in families.iter_mut() {
+        if let Some(g) = by_name.get(&f.family.to_lowercase()) {
+            f.popularity = g.popularity;
+            f.trending = g.trending;
+            f.date_added = g.date_added.clone();
+            matched += 1;
+        }
+    }
+    Ok(matched)
+}
+
+fn has_ranks(cat: &Catalogue) -> bool {
+    cat.families.iter().any(|f| f.popularity > 0)
+}
+
+/// The ranks are a bonus: when Google can't be reached the catalogue still
+/// works and only the Name and Styles orders are available.
+async fn add_ranks(client: &reqwest::Client, families: &mut [CatalogueFamily]) {
+    let Ok(body) = net::get_text(client, GOOGLE_META_URL).await else { return };
+    let _ = apply_ranks(families, &body);
 }
 
 pub fn read_cache() -> Option<Catalogue> {
@@ -61,6 +112,9 @@ pub fn parse_list(json: &str) -> Result<Vec<CatalogueFamily>, String> {
             variable: f.variable,
             license: f.license,
             last_modified: f.last_modified,
+            popularity: 0,
+            trending: 0,
+            date_added: String::new(),
         })
         .collect();
     out.sort_by(|a, b| a.family.to_lowercase().cmp(&b.family.to_lowercase()));
@@ -71,6 +125,14 @@ pub async fn catalogue(client: &reqwest::Client, force: bool) -> Result<Catalogu
     if !force {
         if let Some(cached) = read_cache() {
             if cache_is_fresh(&cached) && !cached.families.is_empty() {
+                let mut cached = cached;
+                // A catalogue saved before the ranks existed gets them now.
+                if !has_ranks(&cached) {
+                    add_ranks(client, &mut cached.families).await;
+                    if has_ranks(&cached) {
+                        let _ = write_cache(&cached);
+                    }
+                }
                 return Ok(CatalogueResponse {
                     fetched_at: cached.fetched_at,
                     from_cache: true,
@@ -80,10 +142,11 @@ pub async fn catalogue(client: &reqwest::Client, force: bool) -> Result<Catalogu
         }
     }
     let body = net::get_text(client, LIST_URL).await?;
-    let families = parse_list(&body)?;
+    let mut families = parse_list(&body)?;
     if families.is_empty() {
         return Err("catalogue came back empty".to_string());
     }
+    add_ranks(client, &mut families).await;
     let cat = Catalogue {
         fetched_at: now_secs(),
         families,
@@ -172,6 +235,9 @@ mod tests {
             variable: false,
             license: "OFL-1.1".into(),
             last_modified: String::new(),
+            popularity: 0,
+            trending: 0,
+            date_added: String::new(),
         }
     }
 
@@ -213,6 +279,22 @@ mod tests {
         assert_eq!(out[0].family, "ABeeZee");
         assert_eq!(out[1].family, "Lora");
         assert!(out[1].variable);
+    }
+
+    #[test]
+    fn google_ranks_land_on_matching_families() {
+        let mut fams = vec![family(&[400], &["normal"], &["latin"]), family(&[400], &["normal"], &["latin"])];
+        fams[0].family = "Roboto".into();
+        fams[1].family = "Not On Google".into();
+        let json = r#"{"axisRegistry":[],"familyMetadataList":[
+          {"family":"Roboto","popularity":2,"trending":1302,"dateAdded":"2013-01-08","lastModified":"2026-02-19"},
+          {"family":"Inter","popularity":5,"trending":1488,"dateAdded":"2020-01-24"}
+        ]}"#;
+        assert_eq!(apply_ranks(&mut fams, json), Ok(1));
+        assert_eq!((fams[0].popularity, fams[0].trending), (2, 1302));
+        assert_eq!(fams[0].date_added, "2013-01-08");
+        assert_eq!((fams[1].popularity, fams[1].trending), (0, 0));
+        assert!(apply_ranks(&mut fams, "not json").is_err());
     }
 
     #[test]

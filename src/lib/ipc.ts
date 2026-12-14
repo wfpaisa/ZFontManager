@@ -118,6 +118,11 @@ export interface OnlineFamily {
   variable: boolean;
   license: string;
   lastModified: string;
+  /** Google's ranks, 1 = best; 0 when unknown. */
+  popularity: number;
+  trending: number;
+  /** YYYY-MM-DD, or empty. */
+  dateAdded: string;
 }
 
 export interface OnlineCatalogue {

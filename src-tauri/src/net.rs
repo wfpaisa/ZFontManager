@@ -7,8 +7,9 @@ pub const USER_AGENT: &str = concat!(
     " (+https://zsync.eu/zfontmanager/)"
 );
 
-pub const ALLOWED_HOSTS: [&str; 6] = [
+pub const ALLOWED_HOSTS: [&str; 7] = [
     "api.fontsource.org",
+    "fonts.google.com",
     "cdn.jsdelivr.net",
     "raw.githubusercontent.com",
     "github.com",

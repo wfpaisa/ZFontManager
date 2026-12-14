@@ -318,7 +318,8 @@ This is the first feature that talks to the internet, so it's built carefully:
   typing filters it on your machine. The provider sees one request per week,
   not one per keystroke.
 - **Named hosts, all listed under the toggle:** `api.fontsource.org` for the
-  Google Fonts catalogue, `cdn.jsdelivr.net` for the small list previews,
+  Google Fonts catalogue, `fonts.google.com` for its popularity, trending and
+  date-added ranks, `cdn.jsdelivr.net` for the small list previews,
   `raw.githubusercontent.com` for files and full previews,
   and `github.com` with `release-assets.githubusercontent.com` for the Nerd
   Fonts releases.
@@ -804,7 +805,7 @@ an adjective. Here is the complete list:
 |---|---|---|---|
 | Affinity auto-activation | **Off** | `localhost:6767` — Affinity's own server, on your computer | **No.** Loopback only |
 | ZFontStudio link | **On** | Nothing. ZFontManager listens on a private local socket (a named pipe on Windows) that only ZFontStudio can use, with a random key kept in your user folder | **No.** It never touches the network |
-| Online font browser | **Off** | `api.fontsource.org` for the Google Fonts catalogue; `cdn.jsdelivr.net` for the small previews in the list; `raw.githubusercontent.com` for font files and licences; `github.com` and `release-assets.githubusercontent.com` for Nerd Fonts releases | **Yes** — your IP and the fonts you download, to those hosts only. Nothing about your existing library. |
+| Online font browser | **Off** | `api.fontsource.org` for the Google Fonts catalogue; `fonts.google.com` for its popularity and trending ranks; `cdn.jsdelivr.net` for the small previews in the list; `raw.githubusercontent.com` for font files and licences; `github.com` and `release-assets.githubusercontent.com` for Nerd Fonts releases | **Yes** — your IP and the fonts you download, to those hosts only. Nothing about your existing library. |
 
 When the Affinity watcher or the font browser is off, the app makes no connection attempt at all: no
 watcher runs, no probe fires, no catalogue is fetched. The Affinity conversation

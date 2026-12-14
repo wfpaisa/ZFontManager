@@ -4,6 +4,22 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.24.0] — 2026-12-14
+
+### Added
+
+- **Sort Online like Google Fonts.** The sort menu in Online now offers
+  Trending, Most popular, Newest, Name and Styles, and opens on Trending as
+  Google's site does. The ranks come from the list the Google Fonts site
+  itself uses and are cached with the catalogue. If Google can't be reached
+  the catalogue still loads and the menu only offers Name and Styles. The
+  Online order is saved apart from the library's.
+
+### Changed
+
+- Online now also contacts `fonts.google.com`, for those ranks only. It is
+  listed with the other hosts in Settings and in the README.
+
 ## [0.23.0] — 2026-12-14
 
 ### Added

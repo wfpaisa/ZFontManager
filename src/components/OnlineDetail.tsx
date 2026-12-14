@@ -8,7 +8,9 @@ import { useT } from "../lib/i18n";
 import { onlineCatKey } from "../lib/onlineFilters";
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
-import type { NerdVariant } from "../lib/ipc";
+import type { NerdVariant, OnlineFamilyDetail } from "../lib/ipc";
+import { useInkPadding } from "../lib/inkFit";
+import { InkLine } from "./InkLine";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { PanelResizer } from "./PanelResizer";
 
@@ -63,19 +65,14 @@ function PanelHead({ title, onClose, closeDisabled }: { title: string; onClose: 
   );
 }
 
+const SPECIMEN_STRIP = "ABCDEFGHIJKLM abcdefghijklm 0123456789 ?!&";
+const WATERFALL = [14, 20, 28, 40, 56];
+
 function GoogleDetail() {
   const t = useT();
   const detail = useFontStore((s) => s.onlineDetail);
   const loading = useFontStore((s) => s.onlineDetailLoading);
-  const downloading = useFontStore((s) => s.onlineDownloading);
-  const progress = useFontStore((s) => s.onlineProgress);
-  const previewPath = useFontStore((s) => s.onlinePreviewPath);
-  const sampleText = useFontStore((s) => s.sampleText);
-  const previewUppercase = useFontStore((s) => s.previewUppercase);
-  const sizeIndex = useFontStore((s) => s.sizeIndex);
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
-  const install = useFontStore((s) => s.installOnlineFamily);
-  const previewFamily = usePathFontCss(detail ? detail.id : null, previewPath);
 
   if (loading || !detail) {
     return (
@@ -85,27 +82,107 @@ function GoogleDetail() {
       </div>
     );
   }
+  return <GoogleDetailBody detail={detail} />;
+}
+
+function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
+  const t = useT();
+  const entry = useFontStore((s) => s.onlineFamilies?.find((f) => f.id === detail.id) ?? null);
+  const downloading = useFontStore((s) => s.onlineDownloading);
+  const progress = useFontStore((s) => s.onlineProgress);
+  const previewPath = useFontStore((s) => s.onlinePreviewPath);
+  const sampleText = useFontStore((s) => s.sampleText);
+  const previewUppercase = useFontStore((s) => s.previewUppercase);
+  const closeFamily = useFontStore((s) => s.closeOnlineFamily);
+  const install = useFontStore((s) => s.installOnlineFamily);
+  const previewFamily = usePathFontCss(detail.id, previewPath);
+  const text = previewText(sampleText, detail.family, previewUppercase);
+  const heroInk = useInkPadding(previewFamily, "Aa", 56, 1, false);
+  const stripInk = useInkPadding(previewFamily, SPECIMEN_STRIP, 13, 1.3, false);
+  const family = previewFamily ?? undefined;
+  const styleCount = entry?.styles.length ?? detail.files.length;
 
   return (
     <div className="detail-inner online-panel">
       <PanelHead title={detail.family} onClose={closeFamily} closeDisabled={!!downloading} />
-      <div className="online-detail-sub">
-        {detail.designer && <span>{t("online.by", { name: detail.designer })}</span>}
-        <span>· {t(onlineCatKey(detail.category))}</span>
-        <span>· {t("online.fileCount", { count: detail.files.length })}</span>
-      </div>
 
-      <div className="online-preview" aria-live="polite">
-        {previewFamily ? (
-          <p className="online-preview-text" style={{ fontFamily: `"${previewFamily}"`, fontSize: SIZES[sizeIndex] }}>
-            {previewText(sampleText, detail.family, previewUppercase)}
-          </p>
-        ) : (
-          <p className="online-preview-text online-preview-pending">{t("online.previewLoading")}</p>
-        )}
-      </div>
+      <section className="detail-specimen" aria-live="polite">
+        <span className="specimen-glyphs" style={{ ...heroInk, fontFamily: family }}>
+          Aa
+        </span>
+        <span className="specimen-meta">
+          <span className="specimen-style">{t(onlineCatKey(detail.category))}</span>
+          <span className="specimen-sub tabular">{t("detail.stylesCount", { count: styleCount })}</span>
+        </span>
+        <span
+          className="specimen-strip"
+          aria-hidden="true"
+          style={{ ...stripInk, paddingTop: 10 + Number(stripInk?.paddingTop ?? 0), fontFamily: family }}
+        >
+          {SPECIMEN_STRIP}
+        </span>
+      </section>
 
-      <div className="online-licence">
+      {!previewFamily && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
+
+      <section className="detail-waterfall">
+        {WATERFALL.map((px) => (
+          <InkLine
+            key={px}
+            className="waterfall-line"
+            fontFamily={previewFamily}
+            text={text}
+            size={px}
+            lineHeight={1.15}
+            italic={false}
+            style={{ fontFamily: family, fontSize: px }}
+          >
+            <span className="waterfall-px tabular">{px}</span>
+            {text}
+          </InkLine>
+        ))}
+      </section>
+
+      <section className="detail-meta">
+        <dl>
+          {detail.designer && (
+            <>
+              <dt>{t("online.designer")}</dt>
+              <dd>{detail.designer}</dd>
+            </>
+          )}
+          <dt>{t("detail.class")}</dt>
+          <dd>{t(onlineCatKey(detail.category))}</dd>
+          <dt>{t("detail.styles")}</dt>
+          <dd className="tabular">{styleCount}</dd>
+          {entry && entry.weights.length > 0 && (
+            <>
+              <dt>{t("online.weights")}</dt>
+              <dd className="tabular">{entry.weights.join(", ")}</dd>
+            </>
+          )}
+          {entry?.variable && (
+            <>
+              <dt>{t("online.variableFont")}</dt>
+              <dd>{t("online.variableYes")}</dd>
+            </>
+          )}
+          {entry && entry.subsets.length > 0 && (
+            <>
+              <dt>{t("detail.scripts")}</dt>
+              <dd>{entry.subsets.join(", ")}</dd>
+            </>
+          )}
+          {entry?.lastModified && (
+            <>
+              <dt>{t("online.lastModified")}</dt>
+              <dd className="tabular">{entry.lastModified}</dd>
+            </>
+          )}
+        </dl>
+      </section>
+
+      <section className="online-licence">
         <div className="online-licence-row">
           <span className="online-licence-name">{detail.licenseName}</span>
           <button className="online-link" onClick={() => void openUrl(detail.licenseUrl)}>
@@ -116,16 +193,19 @@ function GoogleDetail() {
           <div className="online-licence-rfn">{t("online.reservedFontName", { name: detail.reservedFontName })}</div>
         )}
         <div className="online-licence-copy detail-mono">{detail.copyright}</div>
-      </div>
+      </section>
 
-      <ul className="online-files">
-        {detail.files.map((f) => (
-          <li key={f.filename}>
-            <span>{f.fullName || f.postScriptName}</span>
-            <span className="detail-mono online-file-name">{f.filename}</span>
-          </li>
-        ))}
-      </ul>
+      <section>
+        <div className="detail-heading">{t("online.files")}</div>
+        <ul className="online-files">
+          {detail.files.map((f) => (
+            <li key={f.filename}>
+              <span>{f.fullName || f.postScriptName}</span>
+              <span className="detail-mono online-file-name">{f.filename}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="online-detail-foot">
         <span className="online-source detail-mono">

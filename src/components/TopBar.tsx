@@ -21,6 +21,7 @@ import { springSnappy, springSoft } from "../design/springs";
 import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
 import type { Classification, FontFormat } from "../lib/ipc";
 import { useLocalePref, useT, type TKey } from "../lib/i18n";
+import { licenseShort, onlineCatKey, ONLINE_CATEGORIES, ONLINE_LICENSES } from "../lib/onlineFilters";
 
 const SORT_MODES = ["name", "styles", "size", "glyphs"] as const satisfies readonly SortMode[];
 
@@ -145,14 +146,24 @@ function FilterMenu() {
   const charFilter = useFontStore((s) => s.charFilter);
   const charSearching = useFontStore((s) => s.charSearching);
   const setCharFilter = useFontStore((s) => s.setCharFilter);
+  // In the Online section the same menu filters the Google Fonts catalogue
+  // (category, licence, variable) instead of the installed library.
+  const online = useFontStore((s) => s.nav.kind === "online");
+  const onlineCategory = useFontStore((s) => s.onlineCategory);
+  const setOnlineCategory = useFontStore((s) => s.setOnlineCategory);
+  const onlineLicense = useFontStore((s) => s.onlineLicense);
+  const setOnlineLicense = useFontStore((s) => s.setOnlineLicense);
+  const onlineVariableOnly = useFontStore((s) => s.onlineVariableOnly);
+  const setOnlineVariableOnly = useFontStore((s) => s.setOnlineVariableOnly);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const activeCount =
-    classFilter.length +
+  const activeCount = online
+    ? (onlineCategory ? 1 : 0) + (onlineLicense ? 1 : 0) + (onlineVariableOnly ? 1 : 0)
+    : classFilter.length +
     scriptFilter.length +
     formatFilter.length +
     featureFilter.length +
@@ -169,7 +180,42 @@ function FilterMenu() {
     return () => cancelAnimationFrame(id);
   }, [open]);
 
-  const groups: FilterGroup[] = [
+  const onlineGroups: FilterGroup[] = [
+    {
+      id: "category",
+      heading: t("online.categories"),
+      options: ONLINE_CATEGORIES.map((c) => ({
+        id: `cat-${c}`,
+        label: t(onlineCatKey(c)),
+        on: onlineCategory === c,
+        toggle: () => setOnlineCategory(onlineCategory === c ? null : c),
+      })),
+    },
+    {
+      id: "license",
+      heading: t("online.licences"),
+      options: ONLINE_LICENSES.map((l) => ({
+        id: `lic-${l}`,
+        label: licenseShort(l),
+        on: onlineLicense === l,
+        toggle: () => setOnlineLicense(onlineLicense === l ? null : l),
+      })),
+    },
+    {
+      id: "more",
+      heading: "",
+      options: [
+        {
+          id: "variable",
+          label: t("online.variableOnly"),
+          on: onlineVariableOnly,
+          toggle: () => setOnlineVariableOnly(!onlineVariableOnly),
+        },
+      ],
+    },
+  ];
+
+  const localGroups: FilterGroup[] = [
     {
       id: "show",
       heading: t("filter.show"),
@@ -239,6 +285,7 @@ function FilterMenu() {
       ],
     },
   ];
+  const groups = online ? onlineGroups : localGroups;
 
   const needle = query.trim().toLocaleLowerCase();
   const matches = (text: string) => text.toLocaleLowerCase().includes(needle);
@@ -251,7 +298,7 @@ function FilterMenu() {
         .filter((g) => g.options.length > 0)
     : groups;
   const flat = visible.flatMap((g) => g.options);
-  const showChar = !needle || matches(t("filter.containsChar"));
+  const showChar = !online && (!needle || matches(t("filter.containsChar")));
 
   useEffect(() => {
     setActive(needle && flat.length > 0 ? 0 : -1);
@@ -322,7 +369,18 @@ function FilterMenu() {
                   spellCheck={false}
                 />
                 {activeCount > 0 && !query && (
-                  <button className="filter-clear" onClick={() => useFontStore.getState().clearFilters()}>
+                  <button
+                    className="filter-clear"
+                    onClick={() => {
+                      if (online) {
+                        setOnlineCategory(null);
+                        setOnlineLicense(null);
+                        setOnlineVariableOnly(false);
+                      } else {
+                        useFontStore.getState().clearFilters();
+                      }
+                    }}
+                  >
                     {t("filter.clearAll")}
                   </button>
                 )}
@@ -538,6 +596,8 @@ export function TopBar() {
     if (s.nav.kind !== "online" || !s.settings.onlineFontsEnabled) return "top.searchPlaceholder";
     return s.onlineSource === "nerd" ? "nerd.searchPlaceholder" : "online.searchPlaceholder";
   });
+  const online = useFontStore((s) => s.nav.kind === "online" && s.settings.onlineFontsEnabled);
+  const nerd = useFontStore((s) => s.onlineSource === "nerd");
   const searchAria = searchHint === "top.searchPlaceholder" ? "top.searchAria" : searchHint;
 
   const fill = (sizeIndex / (SIZES.length - 1)) * 100;
@@ -640,7 +700,7 @@ export function TopBar() {
         <span className="size-value tabular">{SIZES[sizeIndex]}</span>
       </div>
 
-      <FilterMenu />
+      {!(online && nerd) && <FilterMenu />}
 
       <SortMenu />
 

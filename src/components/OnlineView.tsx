@@ -4,29 +4,15 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, Globe, RefreshCw, Settings2, X } from "lucide-react";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { spring, springSnappy, staggerDelay } from "../design/springs";
-import { PillToggle } from "../design/primitives/PillToggle";
 import { SIZES, useFontStore } from "../state/fontStore";
-import { useT, type TKey } from "../lib/i18n";
+import { useT } from "../lib/i18n";
+import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { usePathFontCss } from "../lib/fontLoader";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
 import type { OnlineFamily } from "../lib/ipc";
 import { NerdBrowser } from "./NerdBrowser";
 import { ago } from "../lib/ago";
 import { previewText } from "../lib/familyState";
-
-const CATEGORIES = ["sans-serif", "serif", "display", "handwriting", "monospace", "icons"] as const;
-const LICENSES = ["OFL-1.1", "Apache-2.0", "UFL-1.0"] as const;
-
-function catKey(c: string): TKey {
-  return (CATEGORIES.includes(c as (typeof CATEGORIES)[number]) ? `online.cat.${c}` : "online.cat.other") as TKey;
-}
-
-function licenseShort(spdx: string): string {
-  if (spdx === "OFL-1.1") return "OFL";
-  if (spdx === "Apache-2.0") return "Apache";
-  if (spdx === "UFL-1.0") return "UFL";
-  return spdx;
-}
 
 export function OnlineView() {
   const t = useT();
@@ -92,9 +78,6 @@ function GoogleBrowser() {
   const installedFamilies = useFontStore((s) => s.fonts);
 
   const load = useFontStore((s) => s.loadOnlineCatalogue);
-  const setCategory = useFontStore((s) => s.setOnlineCategory);
-  const setLicense = useFontStore((s) => s.setOnlineLicense);
-  const setVariableOnly = useFontStore((s) => s.setOnlineVariableOnly);
   const openFamily = useFontStore((s) => s.openOnlineFamily);
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
@@ -183,36 +166,6 @@ function GoogleBrowser() {
 
   return (
     <div className="online-view">
-      <div className="online-bar">
-        <div className="online-chips" role="group" aria-label={t("online.categories")}>
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              className={`online-chip${category === c ? " online-chip-on" : ""}`}
-              onClick={() => setCategory(category === c ? null : c)}
-            >
-              {t(catKey(c))}
-            </button>
-          ))}
-        </div>
-        <div className="online-chips" role="group" aria-label={t("online.licences")}>
-          {LICENSES.map((l) => (
-            <button
-              key={l}
-              className={`online-chip${license === l ? " online-chip-on" : ""}`}
-              onClick={() => setLicense(license === l ? null : l)}
-              title={l}
-            >
-              {licenseShort(l)}
-            </button>
-          ))}
-        </div>
-        <label className="online-variable">
-          <PillToggle on={variableOnly} onChange={setVariableOnly} label={t("online.variableOnly")} />
-          <span>{t("online.variableOnly")}</span>
-        </label>
-      </div>
-
       <div className="online-meta">
         <span className="tabular">{t("online.showing", { shown: visible.length, total: families?.length ?? 0 })}</span>
         {fetchedAt && <span>· {ago(fetchedAt, t)}</span>}

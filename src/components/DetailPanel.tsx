@@ -8,6 +8,7 @@ import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
 import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
+import { PANEL_DEFAULT_WIDTH } from "../lib/sidebarLayout";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
@@ -732,7 +733,7 @@ export function DetailPanel() {
             aria-orientation="vertical"
             aria-label={t("detail.resize")}
             onPointerDown={onResizeDown}
-            onDoubleClick={() => setPanelWidth(348)}
+            onDoubleClick={() => setPanelWidth(PANEL_DEFAULT_WIDTH)}
           >
             <GripVertical size={12} strokeWidth={1.5} />
           </div>

@@ -30,9 +30,11 @@ import { applyAppearance, applyTheme, type ThemePref } from "../lib/theme";
 import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from "../lib/appearance";
 import {
   BROWSE_IDS,
+  clampPanelWidth,
   clampSidebarWidth,
   normalizeOrder,
   SECTION_IDS,
+  PANEL_DEFAULT_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_IDS,
 } from "../lib/sidebarLayout";
@@ -382,7 +384,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   notes: {},
   covers: {},
   trash: [],
-  panelWidth: 348,
+  panelWidth: PANEL_DEFAULT_WIDTH,
   appearance: DEFAULT_APPEARANCE,
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
   sidebarOrder: [...BROWSE_IDS],
@@ -486,8 +488,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
           : "name",
         panelWidth:
           typeof prefs.panelWidth === "number"
-            ? Math.min(560, Math.max(300, prefs.panelWidth))
-            : 348,
+            ? clampPanelWidth(prefs.panelWidth)
+            : PANEL_DEFAULT_WIDTH,
         motionPref: prefs.motionPref === "reduced" ? "reduced" : "system",
         transparencyPref: prefs.transparencyPref === "reduced" ? "reduced" : "full",
         closeToTray: prefs.closeToTray === true,
@@ -1684,7 +1686,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   setDuplicateReport: (duplicateReport) => set({ duplicateReport }),
 
   setPanelWidth: (panelWidth) => {
-    set({ panelWidth: Math.min(560, Math.max(300, panelWidth)) });
+    set({ panelWidth: clampPanelWidth(panelWidth) });
     persistPrefs(get);
   },
 

@@ -14,6 +14,16 @@ export const SIDEBAR_DEFAULT_WIDTH = 248;
 export const SIDEBAR_MIN_WIDTH = 188;
 export const SIDEBAR_MAX_WIDTH = 420;
 
+// The detail panel on the right. Its limits live here so the drag handle and
+// the saved preference can't disagree about them.
+export const PANEL_DEFAULT_WIDTH = 348;
+export const PANEL_MIN_WIDTH = 300;
+export const PANEL_MAX_WIDTH = 900;
+
+export function clampPanelWidth(w: number): number {
+  return Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, w)));
+}
+
 export function clampSidebarWidth(w: number): number {
   return Math.round(Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, w)));
 }

@@ -2,10 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   BROWSE_IDS,
+  clampPanelWidth,
   clampSidebarWidth,
   mergeOrder,
   moveItem,
   normalizeOrder,
+  PANEL_MAX_WIDTH,
+  PANEL_MIN_WIDTH,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
 } from "../src/lib/sidebarLayout.ts";
@@ -46,4 +49,11 @@ test("the sidebar width stays inside its limits", () => {
   assert.equal(clampSidebarWidth(10), SIDEBAR_MIN_WIDTH);
   assert.equal(clampSidebarWidth(9999), SIDEBAR_MAX_WIDTH);
   assert.equal(clampSidebarWidth(300.6), 301);
+});
+
+test("the detail panel can be dragged up to 900 px and no narrower than 300 px", () => {
+  assert.equal(PANEL_MAX_WIDTH, 900);
+  assert.equal(clampPanelWidth(5000), PANEL_MAX_WIDTH);
+  assert.equal(clampPanelWidth(700), 700);
+  assert.equal(clampPanelWidth(10), PANEL_MIN_WIDTH);
 });

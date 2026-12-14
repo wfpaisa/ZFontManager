@@ -1,0 +1,29 @@
+// Whether an Online family is already in the library, judged by the family
+// names of the installed fonts.
+
+interface Named {
+  family: string;
+}
+
+function compact(s: string): string {
+  return s.toLowerCase().replace(/\s+/g, "");
+}
+
+export function googleInstalledNames(fonts: Named[]): Set<string> {
+  return new Set(fonts.map((f) => f.family.toLowerCase()));
+}
+
+export function isGoogleInstalled(names: Set<string>, family: string): boolean {
+  return names.has(family.toLowerCase());
+}
+
+export function nerdInstalledNames(fonts: Named[]): string[] {
+  return fonts.map((f) => compact(f.family));
+}
+
+// A patched family is installed as "<name> Nerd Font ...", so match on the
+// patched name followed by "nerdfont".
+export function isNerdInstalled(names: string[], patchedName: string): boolean {
+  const prefix = compact(patchedName);
+  return names.some((n) => n.startsWith(prefix) && n.includes("nerdfont"));
+}

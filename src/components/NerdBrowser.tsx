@@ -11,6 +11,7 @@ import { ago } from "../lib/ago";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
 import { NERD_DEFAULT_VARIANTS } from "./OnlineDetail";
+import { isNerdInstalled, nerdInstalledNames } from "../lib/onlineInstalled";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 
@@ -54,7 +55,7 @@ export function NerdBrowser() {
     if (families === null && !loading && !error) void load(false);
   }, [families, loading, error, load]);
 
-  const installedNames = useMemo(() => installed.map((f) => compact(f.family)), [installed]);
+  const installedNames = useMemo(() => nerdInstalledNames(installed), [installed]);
 
   const visible = useMemo(() => {
     if (!families) return [];
@@ -65,10 +66,7 @@ export function NerdBrowser() {
     );
   }, [families, query]);
 
-  const isInstalled = (f: NerdFamily) => {
-    const prefix = compact(f.patchedName);
-    return installedNames.some((n) => n.startsWith(prefix) && n.includes("nerdfont"));
-  };
+  const isInstalled = (f: NerdFamily) => isNerdInstalled(installedNames, f.patchedName);
 
   if (error && !families) {
     return (

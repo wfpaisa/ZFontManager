@@ -8,6 +8,7 @@ import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
 import { FormatBadge } from "./FamilyCard";
+import { googleInstalledNames, isGoogleInstalled } from "../lib/onlineInstalled";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
@@ -85,7 +86,7 @@ function GoogleBrowser() {
   }, [enabled, families, loading, load]);
 
   const installedNames = useMemo(
-    () => new Set(installedFamilies.map((f) => f.family.toLowerCase())),
+    () => googleInstalledNames(installedFamilies),
     [installedFamilies],
   );
 
@@ -172,7 +173,7 @@ function GoogleBrowser() {
           renderCard={(f) => (
             <OnlineCard
               f={f}
-              installed={installedNames.has(f.family.toLowerCase())}
+              installed={isGoogleInstalled(installedNames, f.family)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}
@@ -181,7 +182,7 @@ function GoogleBrowser() {
           renderRow={(f) => (
             <OnlineRow
               f={f}
-              installed={installedNames.has(f.family.toLowerCase())}
+              installed={isGoogleInstalled(installedNames, f.family)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={rowSample}
               busy={downloading === f.id}
@@ -193,7 +194,7 @@ function GoogleBrowser() {
           renderTile={(f) => (
             <OnlineTile
               f={f}
-              installed={installedNames.has(f.family.toLowerCase())}
+              installed={isGoogleInstalled(installedNames, f.family)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}

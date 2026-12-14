@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, GitBranch, Globe, RefreshCw, X } from "lucide-react";
+import { Download, ExternalLink, GitBranch, Globe, Library, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { panelExit, springSoft } from "../design/springs";
 import { usePathFontCss } from "../lib/fontLoader";
 import { useT } from "../lib/i18n";
 import { onlineCatKey } from "../lib/onlineFilters";
+import { isGoogleInstalled, isNerdInstalled, googleInstalledNames, nerdInstalledNames } from "../lib/onlineInstalled";
 import { familySlug, githubFolderUrl, googleFontsUrl } from "../lib/onlineLinks";
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
@@ -244,6 +245,8 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
+  const fonts = useFontStore((s) => s.fonts);
+  const installed = useMemo(() => isGoogleInstalled(googleInstalledNames(fonts), detail.family), [fonts, detail.family]);
 
   // The Styles list has a row per file. A variable family has few files and
   // gets axis sliders, read from the font itself, as in the library.
@@ -406,8 +409,12 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         <span className="online-source detail-mono">
           {t("online.sourceLine", { dir: detail.sourceDir, id: familySlug(detail.id) })}
         </span>
-        <button className="online-download" onClick={() => void install(detail.id)} disabled={!!downloading}>
-          {downloading === detail.id ? (
+        <button className="online-download" onClick={() => void install(detail.id)} disabled={!!downloading || installed}>
+          {installed ? (
+            <>
+              <Library size={14} strokeWidth={1.5} /> {t("online.inLibrary")}
+            </>
+          ) : downloading === detail.id ? (
             <>
               <RefreshCw size={14} strokeWidth={1.5} className="spin" />
               {progress && progress.total > 0
@@ -438,6 +445,11 @@ function NerdDetail() {
   const install = useFontStore((s) => s.installNerdFamily);
   const previewFamily = usePathFontCss(detail ? `nerd-${detail.id}` : null, previewPath);
   const [variants, setVariants] = useState<NerdVariant[]>(NERD_DEFAULT_VARIANTS);
+  const fonts = useFontStore((s) => s.fonts);
+  const installed = useMemo(
+    () => (detail ? isNerdInstalled(nerdInstalledNames(fonts), detail.patchedName) : false),
+    [fonts, detail],
+  );
 
   useEffect(() => setVariants(NERD_DEFAULT_VARIANTS), [detail?.id]);
 
@@ -497,10 +509,14 @@ function NerdDetail() {
         <button
           className="online-download"
           onClick={() => void install(detail.id, variants)}
-          disabled={!!downloading || variants.length === 0}
+          disabled={!!downloading || variants.length === 0 || installed}
           title={variants.length === 0 ? t("nerd.pickVariant") : undefined}
         >
-          {busy ? (
+          {installed ? (
+            <>
+              <Library size={14} strokeWidth={1.5} /> {t("online.inLibrary")}
+            </>
+          ) : busy ? (
             <>
               <RefreshCw size={14} strokeWidth={1.5} className="spin" />
               {progress && progress.bytes && progress.total > 0 && progress.done >= progress.total

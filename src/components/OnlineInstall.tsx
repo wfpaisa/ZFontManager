@@ -1,8 +1,8 @@
-import { Download, RefreshCw } from "lucide-react";
+import { Download, Library, RefreshCw } from "lucide-react";
 import { useT } from "../lib/i18n";
 
-// The "add to library" control of a list row: a button, or the "In library"
-// badge once the family is installed.
+// The "add to library" control of a list row: the same button whether or not
+// the family is installed, disabled and reading "In library" once it is.
 export function OnlineInstall({
   installed,
   busy,
@@ -17,7 +17,14 @@ export function OnlineInstall({
   onInstall: () => void;
 }) {
   const t = useT();
-  if (installed) return <span className="badge online-badge-have">{t("online.inLibrary")}</span>;
+  if (installed) {
+    return (
+      <button className="online-install" disabled>
+        <Library size={14} strokeWidth={1.75} />
+        <span>{t("online.inLibrary")}</span>
+      </button>
+    );
+  }
   const label = busy ? t("online.downloading") : t("online.addToLibrary");
   return (
     <button

@@ -6,13 +6,14 @@ import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
 import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
-import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
+import { ipc, type FontFace } from "../lib/ipc";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import { PanelResizer } from "./PanelResizer";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
+import { AxisSliders } from "./AxisSliders";
 import { useInkPadding } from "../lib/inkFit";
 import { exportFace, exportFamily, openInStudio } from "../lib/menus";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -189,17 +190,6 @@ function FeatureChips({
   );
 }
 
-const AXIS_TAGS = ["wght", "wdth", "slnt", "ital", "opsz", "GRAD"] as const;
-
-const AXIS_KEYS = new Map<string, TKey>(
-  AXIS_TAGS.map((tag) => [tag, `axis.${tag}`] as const),
-);
-
-function axisName(tag: string): string {
-  const key = AXIS_KEYS.get(tag);
-  return key ? translate(key) : tag;
-}
-
 const SCRIPT_KEYS = new Map<string, TKey>(
   (
     [
@@ -220,50 +210,6 @@ const SCRIPT_KEYS = new Map<string, TKey>(
 function scriptLabel(code: string): string {
   const key = SCRIPT_KEYS.get(code);
   return key ? translate(key) : code;
-}
-
-function AxisSliders({
-  axes,
-  values,
-  onChange,
-  onReset,
-}: {
-  axes: VariationAxis[];
-  values: Record<string, number>;
-  onChange: (tag: string, v: number) => void;
-  onReset: () => void;
-}) {
-  const t = useT();
-  const dirty = axes.some((a) => (values[a.tag] ?? a.default) !== a.default);
-  return (
-    <div className="axis-list">
-      {axes.map((a) => {
-        const v = values[a.tag] ?? a.default;
-        const fill = a.max > a.min ? ((v - a.min) / (a.max - a.min)) * 100 : 0;
-        return (
-          <div key={a.tag} className="axis-row" style={{ "--fill": `${fill}%` } as React.CSSProperties}>
-            <span className="axis-name">{axisName(a.tag)}</span>
-            <input
-              type="range"
-              min={a.min}
-              max={a.max}
-              step={(a.max - a.min) / 200 || 1}
-              value={v}
-              onChange={(e) => onChange(a.tag, Number(e.target.value))}
-              aria-label={t("detail.axisAria", { name: axisName(a.tag) })}
-            />
-            <span className="axis-value tabular">{Math.round(v)}</span>
-          </div>
-        );
-      })}
-      {dirty && (
-        <button className="detail-heading-action axis-reset" onClick={onReset}>
-          <RotateCcw size={11} strokeWidth={1.5} />
-          {t("detail.reset")}
-        </button>
-      )}
-    </div>
-  );
 }
 
 const SPECIMEN_STRIP = "ABCDEFGHIJKLM abcdefghijklm 0123456789 ?!&";

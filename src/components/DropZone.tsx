@@ -8,15 +8,14 @@ import { ipc, type InstallMode, type InstallProgress } from "../lib/ipc";
 import { useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 
-// Tauri labels the drag position as physical pixels, but on Linux (GTK) it is
-// the widget's logical position already, so dividing by the scale factor
-// would push the pointer up and to the left of where it really is.
+// Tauri labels the drag position as physical pixels. On Linux (GTK) it is
+// neither that nor reliable: it is the widget's logical position, shifted by
+// a few dozen pixels. The webview's own dragover events carry the true CSS
+// position, so on Linux those drive the hit-testing and Tauri's position is
+// only a fallback.
 const IS_LINUX = typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent);
 
-function toCss(pos: { x: number; y: number }) {
-  const dpr = IS_LINUX ? 1 : window.devicePixelRatio || 1;
-  return { x: pos.x / dpr, y: pos.y / dpr };
-}
+type Point = { x: number; y: number };
 
 export function DropZone() {
   const t = useT();
@@ -34,8 +33,17 @@ export function DropZone() {
   const libraryDirEnabled = useFontStore((s) => s.settings.libraryDirEnabled);
   const moveRef = useRef<HTMLDivElement>(null);
 
-  const sideAt = (pos: { x: number; y: number }): InstallMode => {
-    const { x, y } = toCss(pos);
+  const domPoint = useRef<Point | null>(null);
+  const draggingRef = useRef(false);
+
+  // Position of the pointer in CSS pixels for a Tauri drag event.
+  const pointAt = (pos: Point): Point => {
+    if (IS_LINUX) return domPoint.current ?? pos;
+    const dpr = window.devicePixelRatio || 1;
+    return { x: pos.x / dpr, y: pos.y / dpr };
+  };
+
+  const sideAt = ({ x, y }: Point): InstallMode => {
     const r = moveRef.current?.getBoundingClientRect();
     if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
       return "move";
@@ -43,16 +51,41 @@ export function DropZone() {
     return "link";
   };
 
-  const collectionAt = (pos: { x: number; y: number }): string | null | undefined => {
-    const { x, y } = toCss(pos);
+  // The chips are small targets and the bar around them says "drop here", so
+  // a drop that lands in the bar picks the closest chip instead of nothing.
+  const collectionAt = ({ x, y }: Point): string | null | undefined => {
+    const bar = chipsRef.current?.parentElement?.getBoundingClientRect();
+    const inBar = !!bar && x >= bar.left && x <= bar.right && y >= bar.top && y <= bar.bottom;
+    const reach = inBar ? 56 : 6;
+    let best: HTMLElement | null = null;
+    let bestDist = Infinity;
     for (const el of chipsRef.current?.querySelectorAll<HTMLElement>("[data-collection]") ?? []) {
       const r = el.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
-        return el.dataset.collection || null;
+      const dist = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+      if (dist < bestDist) {
+        best = el;
+        bestDist = dist;
       }
     }
-    return undefined;
+    return best && bestDist <= reach ? best.dataset.collection || null : undefined;
   };
+
+  useEffect(() => {
+    if (!IS_LINUX) return;
+    const on = (e: DragEvent) => {
+      const p = { x: e.clientX, y: e.clientY };
+      domPoint.current = p;
+      if (!draggingRef.current) return;
+      setSide(sideAt(p));
+      setInto(collectionAt(p));
+    };
+    window.addEventListener("dragenter", on);
+    window.addEventListener("dragover", on);
+    return () => {
+      window.removeEventListener("dragenter", on);
+      window.removeEventListener("dragover", on);
+    };
+  }, []);
 
   useEffect(() => {
     void ipc.defaultLibraryDir().then(setDefaultDir).catch(() => {});
@@ -61,12 +94,17 @@ export function DropZone() {
   useEffect(() => {
     const unlistenDrop = getCurrentWebview().onDragDropEvent((event) => {
       if (event.payload.type === "over" || event.payload.type === "enter") {
+        const p = pointAt(event.payload.position);
+        draggingRef.current = true;
         setDragging(true);
-        setSide(sideAt(event.payload.position));
-        setInto(collectionAt(event.payload.position));
+        setSide(sideAt(p));
+        setInto(collectionAt(p));
       } else if (event.payload.type === "drop") {
-        const mode = sideAt(event.payload.position);
-        const target = collectionAt(event.payload.position);
+        const p = pointAt(event.payload.position);
+        const mode = sideAt(p);
+        const target = collectionAt(p);
+        draggingRef.current = false;
+        domPoint.current = null;
         setDragging(false);
         setSide("link");
         setInto(undefined);
@@ -77,6 +115,8 @@ export function DropZone() {
           void installInto(event.payload.paths, target).finally(done);
         }
       } else {
+        draggingRef.current = false;
+        domPoint.current = null;
         setDragging(false);
         setSide("link");
         setInto(undefined);

@@ -4,6 +4,37 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.22.0] — 2026-12-14
+
+### Added
+
+- **Online families open in a side panel.** Clicking a family in Online now
+  opens a panel beside the list, like the library does, instead of a window
+  over it. You can drag its edge to resize it. It shows the designer, class,
+  weights, axes, scripts and last update, links to the family on Google Fonts
+  and to its source on GitHub, and the licence with a link to its text.
+- **Variable families show their axes.** In the Online panel a variable
+  family gets the same axis sliders as the library, and a static family gets
+  a Styles list where each style is drawn in its own font and can be chosen.
+- **Dark, light or both.** The size scale in the Online panels can be shown
+  on a dark background, a light one or both, and the choice is remembered.
+- **Nerd Fonts show their font.** The Nerd Fonts catalogue now draws each
+  family in the grid, list and cards, and the sample follows the size slider.
+- **A sample column in the library list.** The list in Library, Favorites and
+  the other Explore sections shows the preview text in each family's font,
+  and the Online list has the same columns in the same order, with the
+  format, VAR included, in its own column.
+
+### Changed
+
+- **One search, one set of controls.** The top bar search, filter, sort,
+  size and view buttons now drive the Online catalogues too, and the grid,
+  list and cards look the same there as in the library.
+- **Add to library is a full button** in every Online list, and a family you
+  already have shows the same button disabled, reading In library, in the
+  list and in the panel.
+- The detail panel can be dragged up to 70% of the window.
+
 ## [0.21.1] — 2026-12-11
 
 ### Changed

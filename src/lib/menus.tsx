@@ -256,15 +256,41 @@ export async function openInStudio(family: Family) {
   }
 }
 
+// The Collections block of a family's menu: one check per collection, then a
+// way to start a new one with this family in it.
+function collectionItems(family: string): MenuItem[] {
+  const s = useFontStore.getState();
+  const names = Object.keys(s.collections).sort((a, b) => a.localeCompare(b));
+  return [
+    { kind: "heading", label: t("menu.collections") },
+    ...names.map(
+      (name): MenuItem => ({
+        kind: "check",
+        label: name,
+        checked: (s.collections[name] ?? []).includes(family),
+        action: () => void useFontStore.getState().toggleFamilyInCollection(name, family),
+      }),
+    ),
+    {
+      label: t("menu.newCollection"),
+      icon: <FolderPlus size={14} strokeWidth={1.5} />,
+      action: () => useFontStore.setState({ pendingCollectionFor: { families: [family], name: "" } }),
+    },
+  ];
+}
+
+// Right-click menu of an installed family in the Online list: it is already
+// in the library, so it can go into a collection from here.
+export function buildOnlineInstalledMenu(family: string): MenuItem[] {
+  return collectionItems(family);
+}
+
 export function buildFamilyMenu(family: Family): MenuItem[] {
   const s = useFontStore.getState();
   if (s.selection.length > 1 && s.selection.includes(family.name)) {
     return buildSelectionMenu(s.selection);
   }
   const lead = family.faces[0];
-  const collectionNames = Object.keys(s.collections).sort((a, b) =>
-    a.localeCompare(b),
-  );
   const canUninstall = family.faces.some((f) => f.source !== "system");
 
   const favorite = s.favorites.includes(family.name);
@@ -314,20 +340,7 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
         ]
       : []),
     { kind: "separator" },
-    { kind: "heading", label: t("menu.collections") },
-    ...collectionNames.map(
-      (name): MenuItem => ({
-        kind: "check",
-        label: name,
-        checked: (s.collections[name] ?? []).includes(family.name),
-        action: () => void s.toggleFamilyInCollection(name, family.name),
-      }),
-    ),
-    {
-      label: t("menu.newCollection"),
-      icon: <FolderPlus size={14} strokeWidth={1.5} />,
-      action: () => useFontStore.setState({ pendingCollectionFor: { families: [family.name], name: "" } }),
-    },
+    ...collectionItems(family.name),
     { kind: "separator" },
     {
       label: t(s.covers[family.name] ? "cover.change" : "cover.set"),

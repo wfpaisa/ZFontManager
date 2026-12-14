@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { googleInstalledNames, isGoogleInstalled, isNerdInstalled, nerdInstalledNames, onlineSourcedNames } from "../src/lib/onlineInstalled.ts";
+import { googleInstalledMap, googleInstalledNames, isGoogleInstalled, isNerdInstalled, nerdInstalledNames, onlineSourcedNames } from "../src/lib/onlineInstalled.ts";
 
 test("a Google family is installed when a font has its name, whatever the case", () => {
   const names = googleInstalledNames([{ family: "Akronim" }, { family: "Open Sans" }]);
@@ -23,4 +23,10 @@ test("only families tagged Online count as installed from the Online section", (
   assert.equal(isGoogleInstalled(names, "Lobster"), true);
   assert.equal(isGoogleInstalled(names, "Roboto"), false);
   assert.equal(onlineSourcedNames(fonts, {}).size, 0);
+});
+
+test("the installed name of a family keeps the case it was installed with", () => {
+  const map = googleInstalledMap([{ family: "Open Sans" }, { family: "Open Sans" }, { family: "Akronim" }]);
+  assert.equal(map.get("open sans"), "Open Sans");
+  assert.equal(map.get("lobster"), undefined);
 });

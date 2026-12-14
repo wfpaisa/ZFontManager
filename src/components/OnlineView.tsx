@@ -6,10 +6,12 @@ import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 import { effectiveOnlineSort, sortOnline } from "../lib/onlineSort";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
+import { openContextMenu } from "../design/primitives/ContextMenu";
+import { buildOnlineInstalledMenu } from "../lib/menus";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
 import { FormatBadge } from "./FamilyCard";
-import { googleInstalledNames, isGoogleInstalled, onlineSourcedNames } from "../lib/onlineInstalled";
+import { googleInstalledMap, googleInstalledNames, isGoogleInstalled, onlineSourcedNames } from "../lib/onlineInstalled";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
@@ -93,6 +95,13 @@ function GoogleBrowser() {
     () => googleInstalledNames(installedFamilies),
     [installedFamilies],
   );
+
+  const installedMap = useMemo(() => googleInstalledMap(installedFamilies), [installedFamilies]);
+  // Right-click on an installed family offers the same collections as the library.
+  const menuFor = (f: OnlineFamily) => {
+    const name = installedMap.get(f.family.toLowerCase());
+    return name ? (e: React.MouseEvent) => openContextMenu(e, buildOnlineInstalledMenu(name)) : undefined;
+  };
 
   // The filter wants what this section installed, the badge anything of that name.
   const fromOnline = useMemo(() => onlineSourcedNames(installedFamilies, tags), [installedFamilies, tags]);
@@ -180,6 +189,7 @@ function GoogleBrowser() {
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
               open={openId === f.id}
+              onMenu={menuFor(f)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}
@@ -190,6 +200,7 @@ function GoogleBrowser() {
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
               open={openId === f.id}
+              onMenu={menuFor(f)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={rowSample}
               busy={downloading === f.id}
@@ -203,6 +214,7 @@ function GoogleBrowser() {
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
               open={openId === f.id}
+              onMenu={menuFor(f)}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}
@@ -233,6 +245,7 @@ interface OnlineItemProps {
   installed: boolean;
   /** Its details are open in the side panel. */
   open: boolean;
+  onMenu?: (e: React.MouseEvent) => void;
   onOpen: () => void;
 }
 
@@ -243,7 +256,7 @@ function useSample(f: OnlineFamily, ref: React.RefObject<Element | null>) {
 }
 
 // Same look as the library's FamilyCard: one wide card per family.
-function OnlineCard({ f, installed, open, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
+function OnlineCard({ f, installed, open, onMenu, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
   const preview = useSample(f, ref);
@@ -256,6 +269,7 @@ function OnlineCard({ f, installed, open, text, size, onOpen }: OnlineItemProps 
       aria-pressed={open}
       aria-label={f.family}
       onClick={onOpen}
+      onContextMenu={onMenu}
       onKeyDown={openKeys(onOpen)}
       whileHover={{ y: -1 }}
       transition={spring}
@@ -292,6 +306,7 @@ function OnlineRow({
   f,
   installed,
   open,
+  onMenu,
   text,
   size,
   busy,
@@ -312,6 +327,7 @@ function OnlineRow({
       aria-label={f.family}
       style={{ width: "100%", height: "100%" }}
       onClick={onOpen}
+      onContextMenu={onMenu}
       onKeyDown={openKeys(onOpen)}
     >
       <span className="row-name">{f.family}</span>
@@ -339,7 +355,7 @@ function OnlineRow({
 }
 
 // Same look as the library's cover tiles.
-function OnlineTile({ f, installed, open, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
+function OnlineTile({ f, installed, open, onMenu, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
   const preview = useSample(f, ref);
@@ -352,6 +368,7 @@ function OnlineTile({ f, installed, open, text, size, onOpen }: OnlineItemProps 
       aria-pressed={open}
       aria-label={f.family}
       onClick={onOpen}
+      onContextMenu={onMenu}
       onKeyDown={openKeys(onOpen)}
     >
       <div className="cover-art" style={{ ["--cover-hue" as string]: coverHue(f.family) }}>

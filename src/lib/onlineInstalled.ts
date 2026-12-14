@@ -13,6 +13,17 @@ export function googleInstalledNames(fonts: Named[]): Set<string> {
   return new Set(fonts.map((f) => f.family.toLowerCase()));
 }
 
+// Lower-cased name to the name the font is installed under, which is the key
+// collections and tags use.
+export function googleInstalledMap(fonts: Named[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const f of fonts) {
+    const key = f.family.toLowerCase();
+    if (!out.has(key)) out.set(key, f.family);
+  }
+  return out;
+}
+
 export function isGoogleInstalled(names: Set<string>, family: string): boolean {
   return names.has(family.toLowerCase());
 }

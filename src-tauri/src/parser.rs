@@ -4,6 +4,19 @@ use std::path::Path;
 
 const FONT_EXTENSIONS: &[&str] = &["ttf", "otf", "ttc", "otc", "woff", "woff2"];
 
+// The variable axes of a face: tag and the range it can move over.
+pub fn variation_axes(face: &ttf_parser::Face) -> Vec<VariationAxis> {
+    face.variation_axes()
+        .into_iter()
+        .map(|a| VariationAxis {
+            tag: String::from_utf8_lossy(&a.tag.to_bytes()).into_owned(),
+            min: a.min_value,
+            default: a.def_value,
+            max: a.max_value,
+        })
+        .collect()
+}
+
 pub fn is_font_file(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
@@ -164,16 +177,7 @@ fn parse_face(
     let license = name_string(&face, ttf_parser::name_id::LICENSE);
     let license_url = name_string(&face, ttf_parser::name_id::LICENSE_URL);
 
-    let axes: Vec<VariationAxis> = face
-        .variation_axes()
-        .into_iter()
-        .map(|a| VariationAxis {
-            tag: String::from_utf8_lossy(&a.tag.to_bytes()).into_owned(),
-            min: a.min_value,
-            default: a.def_value,
-            max: a.max_value,
-        })
-        .collect();
+    let axes = variation_axes(&face);
 
     let classification = classify(&face, &family);
     let scripts = script_coverage(&face);

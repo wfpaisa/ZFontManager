@@ -664,6 +664,13 @@ fn write_binary_file(path: String, data: Vec<u8>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn get_axes(path: String, face_index: u32) -> Result<Vec<font_types::VariationAxis>, String> {
+    let data = parser::read_sfnt(std::path::Path::new(&path))?;
+    let face = ttf_parser::Face::parse(&data, face_index).map_err(|e| e.to_string())?;
+    Ok(parser::variation_axes(&face))
+}
+
+#[tauri::command]
 fn get_features(path: String, face_index: u32) -> Result<Vec<String>, String> {
     let data = parser::read_sfnt(std::path::Path::new(&path))?;
     let face = ttf_parser::Face::parse(&data, face_index).map_err(|e| e.to_string())?;
@@ -1319,6 +1326,7 @@ pub fn run() {
             read_text_file,
             write_binary_file,
             get_features,
+            get_axes,
             get_favorites,
             get_covers,
             set_cover,

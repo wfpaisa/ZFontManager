@@ -248,6 +248,8 @@ export const ipc = {
     invoke<void>("set_favorite", { family, favorite }),
   getCharset: (path: string, faceIndex: number) =>
     invoke<number[]>("get_charset", { path, faceIndex }),
+  getAxes: (path: string, faceIndex: number) =>
+    invoke<VariationAxis[]>("get_axes", { path, faceIndex }),
   getFeatures: (path: string, faceIndex: number) =>
     invoke<string[]>("get_features", { path, faceIndex }),
   readTextFile: (path: string) => invoke<string>("read_text_file", { path }),

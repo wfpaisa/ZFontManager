@@ -127,7 +127,6 @@ interface FontStore {
   onlineFetchedAt: number | null;
   onlineLoading: boolean;
   onlineError: string | null;
-  onlineQuery: string;
   onlineCategory: string | null;
   onlineLicense: string | null;
   onlineVariableOnly: boolean;
@@ -253,7 +252,6 @@ interface FontStore {
   openInEditor: (editor: Editor, family: Family) => Promise<void>;
   pollAffinityLink: () => Promise<void>;
   loadOnlineCatalogue: (force: boolean) => Promise<void>;
-  setOnlineQuery: (q: string) => void;
   setOnlineCategory: (c: string | null) => void;
   setOnlineLicense: (l: string | null) => void;
   setOnlineVariableOnly: (on: boolean) => void;
@@ -404,7 +402,6 @@ export const useFontStore = create<FontStore>((set, get) => ({
   onlineFetchedAt: null,
   onlineLoading: false,
   onlineError: null,
-  onlineQuery: "",
   onlineCategory: null,
   onlineLicense: null,
   onlineVariableOnly: false,
@@ -1520,7 +1517,6 @@ export const useFontStore = create<FontStore>((set, get) => ({
     }
   },
 
-  setOnlineQuery: (onlineQuery) => set({ onlineQuery }),
   setOnlineCategory: (onlineCategory) => set({ onlineCategory }),
   setOnlineLicense: (onlineLicense) => set({ onlineLicense }),
   setOnlineVariableOnly: (onlineVariableOnly) => set({ onlineVariableOnly }),

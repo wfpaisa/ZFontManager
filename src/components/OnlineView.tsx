@@ -1,8 +1,8 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, Globe, RefreshCw, Search, Settings2, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Download, ExternalLink, Globe, RefreshCw, Settings2, X } from "lucide-react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { spring, springSnappy, staggerDelay } from "../design/springs";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { SIZES, useFontStore } from "../state/fontStore";
@@ -75,7 +75,8 @@ function GoogleBrowser() {
   const fetchedAt = useFontStore((s) => s.onlineFetchedAt);
   const loading = useFontStore((s) => s.onlineLoading);
   const error = useFontStore((s) => s.onlineError);
-  const query = useFontStore((s) => s.onlineQuery);
+  // The top bar search box is the one search field of the Online section.
+  const query = useDeferredValue(useFontStore((s) => s.search).trim());
   const category = useFontStore((s) => s.onlineCategory);
   const license = useFontStore((s) => s.onlineLicense);
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
@@ -91,23 +92,12 @@ function GoogleBrowser() {
   const installedFamilies = useFontStore((s) => s.fonts);
 
   const load = useFontStore((s) => s.loadOnlineCatalogue);
-  const setQuery = useFontStore((s) => s.setOnlineQuery);
   const setCategory = useFontStore((s) => s.setOnlineCategory);
   const setLicense = useFontStore((s) => s.setOnlineLicense);
   const setVariableOnly = useFontStore((s) => s.setOnlineVariableOnly);
   const openFamily = useFontStore((s) => s.openOnlineFamily);
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
-
-  const [draft, setDraft] = useState(query);
-  const timer = useRef<number | null>(null);
-  useEffect(() => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setQuery(draft.trim()), 300);
-    return () => {
-      if (timer.current) window.clearTimeout(timer.current);
-    };
-  }, [draft, setQuery]);
 
   useEffect(() => {
     if (enabled && families === null && !loading) void load(false);
@@ -194,22 +184,6 @@ function GoogleBrowser() {
   return (
     <div className="online-view">
       <div className="online-bar">
-        <div className="online-search">
-          <Search size={14} strokeWidth={1.5} className="online-search-icon" />
-          <input
-            className="online-search-input"
-            type="text"
-            value={draft}
-            placeholder={t("online.searchPlaceholder")}
-            onChange={(e) => setDraft(e.target.value)}
-            aria-label={t("online.searchPlaceholder")}
-          />
-          {draft && (
-            <button className="search-clear" onClick={() => setDraft("")} aria-label={t("top.searchClear")}>
-              <X size={12} strokeWidth={2} />
-            </button>
-          )}
-        </div>
         <div className="online-chips" role="group" aria-label={t("online.categories")}>
           {CATEGORIES.map((c) => (
             <button

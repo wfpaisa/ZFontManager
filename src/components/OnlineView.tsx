@@ -66,6 +66,7 @@ function GoogleBrowser() {
   const category = useFontStore((s) => s.onlineCategory);
   const license = useFontStore((s) => s.onlineLicense);
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
+  const sort = useFontStore((s) => s.sort);
   const detail = useFontStore((s) => s.onlineDetail);
   const detailLoading = useFontStore((s) => s.onlineDetailLoading);
   const downloading = useFontStore((s) => s.onlineDownloading);
@@ -94,14 +95,20 @@ function GoogleBrowser() {
   const visible = useMemo(() => {
     if (!families) return [];
     const q = query.toLowerCase();
-    return families.filter((f) => {
+    const out = families.filter((f) => {
       if (q && !f.family.toLowerCase().includes(q) && !f.id.includes(q)) return false;
       if (category && f.category !== category) return false;
       if (license && f.license !== license) return false;
       if (variableOnly && !f.variable) return false;
       return true;
     });
-  }, [families, query, category, license, variableOnly]);
+    // The catalogue already arrives sorted by name.
+    if (sort === "styles") {
+      const count = (f: OnlineFamily) => f.weights.length * f.styles.length;
+      out.sort((a, b) => count(b) - count(a) || a.family.localeCompare(b.family));
+    }
+    return out;
+  }, [families, query, category, license, variableOnly, sort]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(3);

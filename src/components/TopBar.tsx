@@ -37,11 +37,18 @@ const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
 const FEATURE_FILTERS = ["swsh", "salt", "dlig", "smcp", "onum", "frac"] as const;
 const SOURCE_FILTERS = ["all", "system", "user"] as const;
 
+// Google Fonts only knows a name and a style count; size and glyph count
+// need the font files, which an online family doesn't have yet.
+const ONLINE_SORT_MODES = ["name", "styles"] as const satisfies readonly SortMode[];
+
 function SortMenu() {
   const t = useT();
-  const sort = useFontStore((s) => s.sort);
+  const online = useFontStore((s) => s.nav.kind === "online");
+  const stored = useFontStore((s) => s.sort);
   const setSort = useFontStore((s) => s.setSort);
   const [open, setOpen] = useState(false);
+  const modes: readonly SortMode[] = online ? ONLINE_SORT_MODES : SORT_MODES;
+  const sort = modes.includes(stored) ? stored : "name";
 
   return (
     <div className="sort-wrap" data-tour="sort">
@@ -69,7 +76,7 @@ function SortMenu() {
               exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.13 } }}
               transition={springSnappy}
             >
-              {SORT_MODES.map((mode) => (
+              {modes.map((mode) => (
                 <li key={mode}>
                   <button
                     role="option"
@@ -464,14 +471,23 @@ function FilterMenu() {
 function RescanButton() {
   const t = useT();
   const rescan = useFontStore((s) => s.rescan);
-  const scanning = useFontStore((s) => s.phase === "scanning");
+  // In the Online section the same button re-downloads the catalogue of the
+  // selected source instead of rescanning the font directories.
+  const online = useFontStore((s) => s.nav.kind === "online" && s.settings.onlineFontsEnabled);
+  const nerd = useFontStore((s) => s.onlineSource === "nerd");
+  const loadOnline = useFontStore((s) => s.loadOnlineCatalogue);
+  const loadNerd = useFontStore((s) => s.loadNerdCatalogue);
+  const scanning = useFontStore((s) =>
+    online ? (nerd ? s.nerdLoading : s.onlineLoading) : s.phase === "scanning",
+  );
   return (
     <motion.button
       className="rescan-btn"
       data-tour="rescan"
-      aria-label={t("top.rescan")}
+      aria-label={online ? t("online.refresh") : t("top.rescan")}
+      title={online ? t("online.refresh") : undefined}
       disabled={scanning}
-      onClick={() => void rescan()}
+      onClick={() => void (online ? (nerd ? loadNerd(true) : loadOnline(true)) : rescan())}
       whileTap={{ scale: 0.94 }}
     >
       <motion.span
@@ -702,15 +718,15 @@ export function TopBar() {
 
       {!(online && nerd) && <FilterMenu />}
 
-      <SortMenu />
+      {!(online && nerd) && <SortMenu />}
 
-      <CompareButton />
+      {!online && <CompareButton />}
 
       <RescanButton />
 
       {listing && <SelectAllButton />}
 
-      {viewMode === "grid" && <ExpandStylesButton />}
+      {viewMode === "grid" && !online && <ExpandStylesButton />}
 
       <div className="view-toggle" data-tour="views" role="tablist" aria-label={t("top.viewMode")}>
         {(["grid", "list", "cards"] as const).map((mode) => (

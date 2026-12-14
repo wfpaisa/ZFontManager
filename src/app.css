@@ -1219,7 +1219,7 @@ button.collection-chip:hover {
 }
 .list-header {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 56px 88px 96px 56px;
+  grid-template-columns: 18px minmax(150px, 260px) minmax(0, 1fr) 56px 88px 96px 56px;
   gap: 12px;
   padding: 9px 16px;
   font-size: var(--fs-11);
@@ -1235,7 +1235,7 @@ button.collection-chip:hover {
 }
 .list-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 56px 88px 96px 56px;
+  grid-template-columns: 18px minmax(150px, 260px) minmax(0, 1fr) 56px 88px 96px 56px;
   gap: 12px;
   align-items: center;
   padding: 0 16px;
@@ -4165,7 +4165,7 @@ div.list-row {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.online-cols .col-sample {
+.col-sample {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

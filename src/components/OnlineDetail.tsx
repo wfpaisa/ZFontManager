@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, GitBranch, Globe, RefreshCw, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { panelExit, springSoft } from "../design/springs";
 import { usePathFontCss } from "../lib/fontLoader";
 import { useT } from "../lib/i18n";
@@ -9,7 +9,8 @@ import { onlineCatKey } from "../lib/onlineFilters";
 import { familySlug, githubFolderUrl, googleFontsUrl } from "../lib/onlineLinks";
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
-import type { NerdVariant, OnlineFamilyDetail } from "../lib/ipc";
+import { ipc, type NerdVariant, type OnlineFamilyDetail } from "../lib/ipc";
+import { defaultFile, fileForWeight, startWeight, weightOptions } from "../lib/onlineWeights";
 import { useInkPadding } from "../lib/inkFit";
 import { InkLine } from "./InkLine";
 import { useFontStore, type SpecimenScheme } from "../state/fontStore";
@@ -92,7 +93,17 @@ function SchemeToggle() {
 }
 
 // The sample at 14 to 56 px; `light` draws it as black text on white paper.
-function Waterfall({ family: loaded, text, light }: { family: string | null; text: string; light?: boolean }) {
+function Waterfall({
+  family: loaded,
+  text,
+  light,
+  variation,
+}: {
+  family: string | null;
+  text: string;
+  light?: boolean;
+  variation?: string;
+}) {
   const family = loaded ?? undefined;
   return (
     <section className={light ? "detail-waterfall is-light" : "detail-waterfall"}>
@@ -105,7 +116,7 @@ function Waterfall({ family: loaded, text, light }: { family: string | null; tex
           size={px}
           lineHeight={1.15}
           italic={false}
-          style={{ fontFamily: family, fontSize: px }}
+          style={{ fontFamily: family, fontSize: px, fontVariationSettings: variation }}
         >
           <span className="waterfall-px tabular">{px}</span>
           {text}
@@ -117,16 +128,33 @@ function Waterfall({ family: loaded, text, light }: { family: string | null; tex
 
 // The big "Aa", the sample strip and the size waterfall, as in the library's
 // detail panel. `family` is the loaded preview font, null while it loads.
-function FontSpecimen({ family: loaded, text, label, sub }: { family: string | null; text: string; label: string; sub: string }) {
+function FontSpecimen({
+  family: loaded,
+  text,
+  label,
+  sub,
+  weight,
+  controls,
+}: {
+  family: string | null;
+  text: string;
+  label: string;
+  sub: string;
+  /** Moves a variable font along its weight axis. */
+  weight?: number;
+  /** Extra controls under the big "Aa", above the scale. */
+  controls?: ReactNode;
+}) {
   const t = useT();
   const scheme = useFontStore((s) => s.specimenScheme);
   const heroInk = useInkPadding(loaded, "Aa", 56, 1, false);
   const stripInk = useInkPadding(loaded, SPECIMEN_STRIP, 13, 1.3, false);
   const family = loaded ?? undefined;
+  const variation = weight ? `"wght" ${weight}` : undefined;
   return (
     <>
       <section className="detail-specimen" aria-live="polite">
-        <span className="specimen-glyphs" style={{ ...heroInk, fontFamily: family }}>
+        <span className="specimen-glyphs" style={{ ...heroInk, fontFamily: family, fontVariationSettings: variation }}>
           Aa
         </span>
         <span className="specimen-meta">
@@ -136,7 +164,7 @@ function FontSpecimen({ family: loaded, text, label, sub }: { family: string | n
         <span
           className="specimen-strip"
           aria-hidden="true"
-          style={{ ...stripInk, paddingTop: 10 + Number(stripInk?.paddingTop ?? 0), fontFamily: family }}
+          style={{ ...stripInk, paddingTop: 10 + Number(stripInk?.paddingTop ?? 0), fontFamily: family, fontVariationSettings: variation }}
         >
           {SPECIMEN_STRIP}
         </span>
@@ -144,10 +172,11 @@ function FontSpecimen({ family: loaded, text, label, sub }: { family: string | n
 
       {!loaded && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
 
+      {controls}
       <SchemeToggle />
 
-      {(scheme === "dark" || scheme === "both") && <Waterfall family={loaded} text={text} />}
-      {(scheme === "light" || scheme === "both") && <Waterfall family={loaded} text={text} light />}
+      {(scheme === "dark" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} />}
+      {(scheme === "light" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} light />}
     </>
   );
 }
@@ -166,7 +195,7 @@ function GoogleDetail() {
       </div>
     );
   }
-  return <GoogleDetailBody detail={detail} />;
+  return <GoogleDetailBody key={detail.id} detail={detail} />;
 }
 
 function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
@@ -174,12 +203,38 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   const entry = useFontStore((s) => s.onlineFamilies?.find((f) => f.id === detail.id) ?? null);
   const downloading = useFontStore((s) => s.onlineDownloading);
   const progress = useFontStore((s) => s.onlineProgress);
-  const previewPath = useFontStore((s) => s.onlinePreviewPath);
+  const defaultPath = useFontStore((s) => s.onlinePreviewPath);
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
-  const previewFamily = usePathFontCss(detail.id, previewPath);
+
+  // Weights: a static family has one file per weight, a variable one moves
+  // along its axis in a single file.
+  const variable = entry?.variable ?? false;
+  const weights = useMemo(
+    () => weightOptions(detail.files, entry?.weights ?? null, variable),
+    [detail.files, entry?.weights, variable],
+  );
+  const [weight, setWeight] = useState(() => startWeight(weights));
+  const file = fileForWeight(detail.files, weight, variable);
+  const isDefault = !file || file.filename === defaultFile(detail.files)?.filename;
+  const [fetched, setFetched] = useState<{ filename: string; path: string } | null>(null);
+  useEffect(() => {
+    if (!file || isDefault) return;
+    let stale = false;
+    ipc
+      .onlinePreview(detail.id, file.filename)
+      .then((path) => {
+        if (!stale) setFetched({ filename: file.filename, path });
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [detail.id, file?.filename, isDefault]);
+  const previewPath = isDefault ? defaultPath : fetched?.filename === file?.filename ? fetched.path : null;
+  const previewFamily = usePathFontCss(`${detail.id}:${file?.filename ?? ""}`, previewPath);
   const text = previewText(sampleText, detail.family, previewUppercase);
   const styleCount = entry?.styles.length ?? detail.files.length;
 
@@ -192,6 +247,18 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         text={text}
         label={t(onlineCatKey(detail.category))}
         sub={t("detail.stylesCount", { count: styleCount })}
+        weight={variable ? weight : undefined}
+        controls={
+          weights.length > 1 && (
+            <div className="weight-chips" role="group" aria-label={t("online.weights")}>
+              {weights.map((w) => (
+                <button key={w} className="weight-chip tabular" aria-pressed={w === weight} onClick={() => setWeight(w)}>
+                  {w}
+                </button>
+              ))}
+            </div>
+          )
+        }
       />
 
       <section className="detail-meta">

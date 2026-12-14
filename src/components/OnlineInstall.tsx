@@ -22,7 +22,6 @@ export function OnlineInstall({
   return (
     <button
       className="online-install"
-      aria-label={label}
       title={label}
       disabled={locked}
       onClick={(e) => {
@@ -30,7 +29,8 @@ export function OnlineInstall({
         onInstall();
       }}
     >
-      {busy ? <RefreshCw size={13} strokeWidth={1.75} className="spin" /> : <Download size={13} strokeWidth={1.75} />}
+      {busy ? <RefreshCw size={14} strokeWidth={1.75} className="spin" /> : <Download size={14} strokeWidth={1.75} />}
+      <span>{label}</span>
     </button>
   );
 }

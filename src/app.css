@@ -4100,7 +4100,7 @@ h2.detail-title.copy-name {
 }
 /* List view columns: family | sample | styles | category | licence | install */
 .online-cols {
-  grid-template-columns: minmax(140px, 0.9fr) minmax(0, 2fr) 56px 110px 72px 100px;
+  grid-template-columns: minmax(140px, 0.9fr) minmax(0, 2fr) 56px 110px 72px 196px;
 }
 div.list-row {
   cursor: pointer;
@@ -4118,14 +4118,25 @@ div.list-row {
   color: var(--specimen);
 }
 .online-install {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 26px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  white-space: nowrap;
   color: var(--accent-ink);
   background: var(--accent);
   transition: filter var(--t-quick) ease, opacity var(--t-quick) ease;
+}
+.online-install > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.online-install > svg {
+  flex-shrink: 0;
 }
 .online-install:hover:not(:disabled) {
   filter: brightness(1.1);
@@ -4171,7 +4182,7 @@ div.list-row {
   color: var(--text-tertiary);
 }
 .online-cols-nerd {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px 100px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px 196px;
 }
 .nerd-tile-desc {
   font-size: var(--fs-13);

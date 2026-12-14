@@ -532,6 +532,13 @@ export function TopBar() {
   const listing = useFontStore(
     (s) => !["trash", "about", "online"].includes(s.nav.kind) && s.viewMode !== "waterfall",
   );
+  // In the Online section this field is the only search box and it filters the
+  // catalogue of the selected source, so its wording follows that source.
+  const searchHint = useFontStore((s): TKey => {
+    if (s.nav.kind !== "online" || !s.settings.onlineFontsEnabled) return "top.searchPlaceholder";
+    return s.onlineSource === "nerd" ? "nerd.searchPlaceholder" : "online.searchPlaceholder";
+  });
+  const searchAria = searchHint === "top.searchPlaceholder" ? "top.searchAria" : searchHint;
 
   const fill = (sizeIndex / (SIZES.length - 1)) * 100;
 
@@ -573,8 +580,8 @@ export function TopBar() {
           id="global-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t("top.searchPlaceholder")}
-          aria-label={t("top.searchAria")}
+          placeholder={t(searchHint)}
+          aria-label={t(searchAria)}
           spellCheck={false}
         />
         {search.length > 0 && (

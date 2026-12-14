@@ -4195,6 +4195,29 @@ h2.detail-title.copy-name {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
 }
+/* List view: one line per family, name | preview | details. */
+.online-card-list {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+}
+.online-card-list .online-card-preview,
+.online-card-list .online-card-meta {
+  margin-top: 0;
+}
+.online-card-list .online-card-meta {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.online-card-list.nerd-card {
+  grid-template-columns: minmax(140px, 220px) minmax(120px, 200px) minmax(0, 1fr);
+}
+.online-card-list .nerd-desc {
+  margin-top: 0;
+  -webkit-line-clamp: 1;
+}
 .online-card-meta {
   display: flex;
   gap: 4px;

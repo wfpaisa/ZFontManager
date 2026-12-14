@@ -7,6 +7,7 @@ import { spring, springSnappy, staggerDelay } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
+import { ONLINE_GAP, onlineColumns, onlineLayout, type OnlineLayout } from "../lib/onlineLayout";
 import { usePathFontCss } from "../lib/fontLoader";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
 import type { OnlineFamily } from "../lib/ipc";
@@ -67,6 +68,7 @@ function GoogleBrowser() {
   const license = useFontStore((s) => s.onlineLicense);
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
   const sort = useFontStore((s) => s.sort);
+  const layout = useFontStore((s) => onlineLayout(s.viewMode));
   const detail = useFontStore((s) => s.onlineDetail);
   const detailLoading = useFontStore((s) => s.onlineDetailLoading);
   const downloading = useFontStore((s) => s.onlineDownloading);
@@ -117,17 +119,18 @@ function GoogleBrowser() {
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      if (w > 0) setCols(Math.max(1, Math.floor((w + 12) / (220 + 12))));
+      if (w > 0) setCols(onlineColumns(w, layout));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [families]);
+  }, [families, layout]);
 
-  const previewSize = Math.min(SIZES[sizeIndex], 32);
-  const rowGap = 12;
-  const rowHeight = Math.round(previewSize * 1.35) + 108;
+  const previewSize = Math.min(SIZES[sizeIndex], layout === "cards" ? 48 : 32);
+  const rowGap = ONLINE_GAP;
+  // A list row is a single line; a grid tile or card also holds the name and meta lines.
+  const rowHeight = Math.round(previewSize * 1.35) + (layout === "list" ? 28 : 108);
   const rowCount = Math.ceil(visible.length / cols);
 
   const [settled, setSettled] = useState(false);
@@ -212,6 +215,7 @@ function GoogleBrowser() {
                     <OnlineCard
                       key={f.id}
                       f={f}
+                      layout={layout}
                       index={start + j}
                       animateIn={!settled}
                       installed={installedNames.has(f.family.toLowerCase())}
@@ -339,6 +343,7 @@ function GoogleBrowser() {
 
 function OnlineCard({
   f,
+  layout,
   index,
   animateIn,
   installed,
@@ -347,6 +352,7 @@ function OnlineCard({
   onOpen,
 }: {
   f: OnlineFamily;
+  layout: OnlineLayout;
   index: number;
   animateIn: boolean;
   installed: boolean;
@@ -360,7 +366,7 @@ function OnlineCard({
   return (
     <motion.article
       ref={ref}
-      className="family-card online-card"
+      className={`family-card online-card${layout === "list" ? " online-card-list" : ""}`}
       tabIndex={0}
       role="button"
       aria-label={f.family}

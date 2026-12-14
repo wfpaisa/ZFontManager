@@ -10,6 +10,7 @@ import { usePathFontCss } from "../lib/fontLoader";
 import type { NerdFamily, NerdVariant } from "../lib/ipc";
 import { ago } from "../lib/ago";
 import { previewText } from "../lib/familyState";
+import { ONLINE_GAP, onlineColumns, onlineLayout } from "../lib/onlineLayout";
 
 const REPO = "https://github.com/ryanoasis/nerd-fonts";
 const VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
@@ -45,6 +46,7 @@ export function NerdBrowser() {
 
   // The top bar search box is the one search field of the Online section.
   const query = useDeferredValue(useFontStore((s) => s.search));
+  const layout = useFontStore((s) => onlineLayout(s.viewMode));
   const [variants, setVariants] = useState<NerdVariant[]>(["standard", "mono"]);
 
   useEffect(() => {
@@ -69,16 +71,16 @@ export function NerdBrowser() {
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth;
-      if (w > 0) setCols(Math.max(1, Math.floor((w + 12) / (220 + 12))));
+      if (w > 0) setCols(onlineColumns(w, layout));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [families]);
+  }, [families, layout]);
 
-  const rowGap = 12;
-  const rowHeight = 148;
+  const rowGap = ONLINE_GAP;
+  const rowHeight = layout === "list" ? 56 : 148;
   const rowCount = Math.ceil(visible.length / cols);
 
   const virtualizer = useVirtualizer({
@@ -165,7 +167,7 @@ export function NerdBrowser() {
                   {slice.map((f) => (
                     <article
                       key={f.id}
-                      className="family-card online-card"
+                      className={`family-card online-card${layout === "list" ? " online-card-list nerd-card" : ""}`}
                       tabIndex={0}
                       role="button"
                       aria-label={f.family}

@@ -4,6 +4,32 @@ All notable changes to ZFontManager are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.23.0] — 2026-12-14
+
+### Added
+
+- **Add fonts from files.** Library and every collection have an upload
+  button in the top bar that opens a file picker for font files and .zip
+  archives. In a collection the fonts join that collection too.
+- **Round window corners.** The window is transparent and its corners follow
+  the corner setting in Appearance, square at 0. A maximized or fullscreen
+  window goes back to square.
+- **Copy a path from the trash.** Each row has a copy-path button and a menu
+  item, and the search box now filters the trash by family and path.
+
+### Changed
+
+- **Faster first open.** The window shows as soon as the settings are in,
+  with the loading skeleton while the scan runs, instead of staying blank
+  until every font was read. Fonts are now parsed on several threads.
+- **Dropping on a collection works on Linux.** The drag position Tauri
+  reports on Linux is shifted, so the webview's own pointer position decides
+  which zone is under the cursor. The collections bar lights up like the two
+  panels and the chip no longer gets clipped when it lifts.
+- Deleting a linked font from the trash, or emptying the trash, also sends
+  its file to the system trash, where it can still be recovered.
+- The top bar in the trash only shows the search box.
+
 ## [0.22.0] — 2026-12-14
 
 ### Added

@@ -17,6 +17,20 @@ export function isGoogleInstalled(names: Set<string>, family: string): boolean {
   return names.has(family.toLowerCase());
 }
 
+// The tag the Online section puts on every family it installs.
+export const ONLINE_TAG = "Online";
+
+// Names of the families that came from the Online section, for the Installed
+// only filter. A font of the same name that was already on the system or was
+// dropped in by hand doesn't count: it has no Online tag.
+export function onlineSourcedNames(fonts: Named[], tags: Record<string, string[]>): Set<string> {
+  const out = new Set<string>();
+  for (const f of fonts) {
+    if (tags[f.family]?.includes(ONLINE_TAG)) out.add(f.family.toLowerCase());
+  }
+  return out;
+}
+
 export function nerdInstalledNames(fonts: Named[]): string[] {
   return fonts.map((f) => compact(f.family));
 }

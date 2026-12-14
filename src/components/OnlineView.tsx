@@ -9,7 +9,7 @@ import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
 import { FormatBadge } from "./FamilyCard";
-import { googleInstalledNames, isGoogleInstalled } from "../lib/onlineInstalled";
+import { googleInstalledNames, isGoogleInstalled, onlineSourcedNames } from "../lib/onlineInstalled";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
@@ -79,6 +79,7 @@ function GoogleBrowser() {
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
   const installedFamilies = useFontStore((s) => s.fonts);
+  const tags = useFontStore((s) => s.tags);
 
   const load = useFontStore((s) => s.loadOnlineCatalogue);
   const openFamily = useFontStore((s) => s.openOnlineFamily);
@@ -93,6 +94,9 @@ function GoogleBrowser() {
     [installedFamilies],
   );
 
+  // The filter wants what this section installed, the badge anything of that name.
+  const fromOnline = useMemo(() => onlineSourcedNames(installedFamilies, tags), [installedFamilies, tags]);
+
   const sort = effectiveOnlineSort(storedSort, families);
 
   const visible = useMemo(() => {
@@ -103,11 +107,11 @@ function GoogleBrowser() {
       if (category && f.category !== category) return false;
       if (license && f.license !== license) return false;
       if (variableOnly && !f.variable) return false;
-      if (installedOnly && !isGoogleInstalled(installedNames, f.family)) return false;
+      if (installedOnly && !isGoogleInstalled(fromOnline, f.family)) return false;
       return true;
     });
     return sortOnline(out, sort);
-  }, [families, query, category, license, variableOnly, installedOnly, installedNames, sort]);
+  }, [families, query, category, license, variableOnly, installedOnly, fromOnline, sort]);
 
   const size = SIZES[sizeIndex];
   const cardEstimate = 120 + size * 1.5;

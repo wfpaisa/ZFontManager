@@ -78,6 +78,10 @@ export type Nav =
   | { kind: "folder"; path: string }
   | { kind: "online" };
 
+// How the size waterfall of the side panels is shown: on the app's own
+// background, on white with black text, or both one after the other.
+export type SpecimenScheme = "dark" | "light" | "both";
+
 export interface Family {
   name: string;
   faces: FontFace[];
@@ -177,6 +181,7 @@ interface FontStore {
   expandStyles: boolean;
   glyphSize: number;
   previewUppercase: boolean;
+  specimenScheme: SpecimenScheme;
   sort: SortMode;
   search: string;
 
@@ -293,6 +298,7 @@ interface FontStore {
   setExpandStyles: (on: boolean) => void;
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
+  setSpecimenScheme: (scheme: SpecimenScheme) => void;
   setSort: (s: SortMode) => void;
   setSearch: (s: string) => void;
   toggleClassFilter: (c: Classification) => void;
@@ -350,6 +356,7 @@ function persistPrefs(get: () => FontStore) {
       expandStyles: s.expandStyles,
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
+      specimenScheme: s.specimenScheme,
       sort: s.sort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
@@ -443,6 +450,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   expandStyles: false,
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
+  specimenScheme: "dark",
   sort: "name",
   search: "",
   classFilter: [],
@@ -483,6 +491,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
             ? clampGlyphSize(prefs.glyphSize)
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
+        specimenScheme: prefs.specimenScheme === "light" || prefs.specimenScheme === "both" ? prefs.specimenScheme : "dark",
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
@@ -1750,6 +1759,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
   setPreviewUppercase: (previewUppercase) => {
     set({ previewUppercase });
+    persistPrefs(get);
+  },
+  setSpecimenScheme: (specimenScheme) => {
+    set({ specimenScheme });
     persistPrefs(get);
   },
   setSort: (sort) => {

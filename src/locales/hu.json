@@ -351,6 +351,8 @@
   "theme.dark": "Sötét",
   "theme.light": "Világos",
   "theme.system": "Rendszer",
+  "specimen.background": "A minta háttere",
+  "specimen.both": "Mindkettő",
   "sound.off": "Kikapcsolva",
   "sound.subtle": "Visszafogott",
   "sound.on": "Bekapcsolva",

@@ -346,6 +346,8 @@
   "theme.dark": "深色",
   "theme.light": "淺色",
   "theme.system": "系統",
+  "specimen.background": "範例背景",
+  "specimen.both": "兩者",
   "sound.off": "關閉",
   "sound.subtle": "輕微",
   "sound.on": "開啟",

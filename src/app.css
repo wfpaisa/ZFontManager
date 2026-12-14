@@ -1523,6 +1523,62 @@ button.collection-chip:hover {
   flex-shrink: 0;
 }
 
+.detail-waterfall.is-light {
+  background: #fff;
+  border-color: rgba(0, 0, 0, 0.14);
+}
+.is-light .waterfall-line {
+  color: #111;
+}
+.is-light .waterfall-px {
+  color: #8a8a8a;
+}
+.scheme-toggle {
+  display: flex;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--field-bg);
+  border: 1px solid var(--line);
+}
+.scheme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: calc(var(--r-sm) - 2px);
+  font-size: var(--fs-11);
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background-color var(--t-quick) var(--ease-out), color var(--t-quick) var(--ease-out);
+}
+.scheme-btn:hover {
+  color: var(--text-primary);
+}
+.scheme-btn[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: rgba(var(--ink-rgb), 0.1);
+}
+.scheme-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.scheme-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+.scheme-dot-dark {
+  background: #1b1b1d;
+}
+.scheme-dot-light {
+  background: #fff;
+}
+.scheme-dot-both {
+  background: linear-gradient(90deg, #1b1b1d 50%, #fff 50%);
+}
 .detail-heading {
   font-size: var(--fs-11);
   font-weight: 500;

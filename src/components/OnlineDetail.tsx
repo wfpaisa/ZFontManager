@@ -12,7 +12,7 @@ import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import type { NerdVariant, OnlineFamilyDetail } from "../lib/ipc";
 import { useInkPadding } from "../lib/inkFit";
 import { InkLine } from "./InkLine";
-import { useFontStore } from "../state/fontStore";
+import { useFontStore, type SpecimenScheme } from "../state/fontStore";
 import { PanelResizer } from "./PanelResizer";
 
 export const NERD_VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
@@ -69,10 +69,57 @@ function PanelHead({ title, onClose, closeDisabled }: { title: string; onClose: 
 const SPECIMEN_STRIP = "ABCDEFGHIJKLM abcdefghijklm 0123456789 ?!&";
 const WATERFALL = [14, 20, 28, 40, 56];
 
+const SCHEMES: SpecimenScheme[] = ["dark", "light", "both"];
+
+// Picks how the waterfall is shown. The choice is saved, so it stays the way
+// you left it the next time a panel opens.
+function SchemeToggle() {
+  const t = useT();
+  const scheme = useFontStore((s) => s.specimenScheme);
+  const setScheme = useFontStore((s) => s.setSpecimenScheme);
+  const label = (v: SpecimenScheme) =>
+    v === "dark" ? t("theme.dark") : v === "light" ? t("theme.light") : t("specimen.both");
+  return (
+    <div className="scheme-toggle" role="group" aria-label={t("specimen.background")}>
+      {SCHEMES.map((v) => (
+        <button key={v} className="scheme-btn" aria-pressed={scheme === v} onClick={() => setScheme(v)}>
+          <span className={`scheme-dot scheme-dot-${v}`} aria-hidden="true" />
+          {label(v)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// The sample at 14 to 56 px; `light` draws it as black text on white paper.
+function Waterfall({ family: loaded, text, light }: { family: string | null; text: string; light?: boolean }) {
+  const family = loaded ?? undefined;
+  return (
+    <section className={light ? "detail-waterfall is-light" : "detail-waterfall"}>
+      {WATERFALL.map((px) => (
+        <InkLine
+          key={px}
+          className="waterfall-line"
+          fontFamily={loaded}
+          text={text}
+          size={px}
+          lineHeight={1.15}
+          italic={false}
+          style={{ fontFamily: family, fontSize: px }}
+        >
+          <span className="waterfall-px tabular">{px}</span>
+          {text}
+        </InkLine>
+      ))}
+    </section>
+  );
+}
+
 // The big "Aa", the sample strip and the size waterfall, as in the library's
 // detail panel. `family` is the loaded preview font, null while it loads.
 function FontSpecimen({ family: loaded, text, label, sub }: { family: string | null; text: string; label: string; sub: string }) {
   const t = useT();
+  const scheme = useFontStore((s) => s.specimenScheme);
   const heroInk = useInkPadding(loaded, "Aa", 56, 1, false);
   const stripInk = useInkPadding(loaded, SPECIMEN_STRIP, 13, 1.3, false);
   const family = loaded ?? undefined;
@@ -97,23 +144,10 @@ function FontSpecimen({ family: loaded, text, label, sub }: { family: string | n
 
       {!loaded && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
 
-      <section className="detail-waterfall">
-        {WATERFALL.map((px) => (
-          <InkLine
-            key={px}
-            className="waterfall-line"
-            fontFamily={loaded}
-            text={text}
-            size={px}
-            lineHeight={1.15}
-            italic={false}
-            style={{ fontFamily: family, fontSize: px }}
-          >
-            <span className="waterfall-px tabular">{px}</span>
-            {text}
-          </InkLine>
-        ))}
-      </section>
+      <SchemeToggle />
+
+      {(scheme === "dark" || scheme === "both") && <Waterfall family={loaded} text={text} />}
+      {(scheme === "light" || scheme === "both") && <Waterfall family={loaded} text={text} light />}
     </>
   );
 }

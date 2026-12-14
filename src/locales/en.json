@@ -351,6 +351,8 @@
   "theme.dark": "Dark",
   "theme.light": "Light",
   "theme.system": "System",
+  "specimen.background": "Sample background",
+  "specimen.both": "Both",
   "sound.off": "Off",
   "sound.subtle": "Subtle",
   "sound.on": "On",

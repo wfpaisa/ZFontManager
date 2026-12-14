@@ -361,6 +361,8 @@
   "theme.dark": "Тёмная",
   "theme.light": "Светлая",
   "theme.system": "Системная",
+  "specimen.background": "Фон образца",
+  "specimen.both": "Оба",
   "sound.off": "Выкл.",
   "sound.subtle": "Тихо",
   "sound.on": "Вкл.",

@@ -351,6 +351,8 @@
   "theme.dark": "Dunkel",
   "theme.light": "Hell",
   "theme.system": "System",
+  "specimen.background": "Hintergrund der Vorschau",
+  "specimen.both": "Beide",
   "sound.off": "Aus",
   "sound.subtle": "Dezent",
   "sound.on": "An",

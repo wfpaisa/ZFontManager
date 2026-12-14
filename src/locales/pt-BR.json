@@ -69,6 +69,8 @@
   "script.korean": "Coreano",
   "script.vietnamese": "Vietnamita",
   "top.rescan": "Reexaminar as pastas de fontes",
+  "top.upload": "Adicionar fontes de arquivos…",
+  "top.uploadFilter": "Arquivos de fonte e arquivos .zip",
   "top.samplePlaceholder": "Digite um texto de amostra…",
   "top.sampleAria": "Texto de visualização",
   "top.sizeAria": "Tamanho da visualização",

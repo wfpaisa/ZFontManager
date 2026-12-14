@@ -14,8 +14,10 @@ import {
   RotateCcw,
   Search,
   Type,
+  Upload,
   X,
 } from "lucide-react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { springSnappy, springSoft } from "../design/springs";
 import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
@@ -505,6 +507,40 @@ function RescanButton() {
   );
 }
 
+const FONT_EXTENSIONS = ["ttf", "otf", "ttc", "otc", "woff", "woff2", "dfont", "zip"];
+
+// Same as dropping files on the window: inside a collection the fonts also
+// join that collection, anywhere else they are just added to the library.
+function UploadButton() {
+  const t = useT();
+  const collection = useFontStore((s) => (s.nav.kind === "collection" ? s.nav.name : null));
+  const installPaths = useFontStore((s) => s.installPaths);
+  const installInto = useFontStore((s) => s.installInto);
+  const pick = async () => {
+    const picked = await openDialog({
+      multiple: true,
+      directory: false,
+      title: t("top.upload"),
+      filters: [{ name: t("top.uploadFilter"), extensions: FONT_EXTENSIONS }],
+    });
+    if (!picked || picked.length === 0) return;
+    if (collection === null) await installPaths(picked, "link");
+    else await installInto(picked, collection);
+  };
+  return (
+    <motion.button
+      className="rescan-btn"
+      data-tour="upload"
+      aria-label={t("top.upload")}
+      title={t("top.upload")}
+      onClick={() => void pick()}
+      whileTap={{ scale: 0.94 }}
+    >
+      <Upload size={14} strokeWidth={1.5} />
+    </motion.button>
+  );
+}
+
 function ExpandStylesButton() {
   const t = useT();
   const on = useFontStore((s) => s.expandStyles);
@@ -614,6 +650,7 @@ export function TopBar() {
   });
   const online = useFontStore((s) => s.nav.kind === "online" && s.settings.onlineFontsEnabled);
   const nerd = useFontStore((s) => s.onlineSource === "nerd");
+  const uploadable = useFontStore((s) => s.nav.kind === "library" || s.nav.kind === "collection");
   const searchAria = searchHint === "top.searchPlaceholder" ? "top.searchAria" : searchHint;
 
   const fill = (sizeIndex / (SIZES.length - 1)) * 100;
@@ -723,6 +760,8 @@ export function TopBar() {
       {!online && <CompareButton />}
 
       <RescanButton />
+
+      {uploadable && <UploadButton />}
 
       {listing && <SelectAllButton />}
 

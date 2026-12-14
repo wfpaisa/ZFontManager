@@ -69,6 +69,8 @@
   "script.korean": "Coréen",
   "script.vietnamese": "Vietnamien",
   "top.rescan": "Réanalyser les dossiers de polices",
+  "top.upload": "Ajouter des polices depuis des fichiers…",
+  "top.uploadFilter": "Fichiers de police et archives .zip",
   "top.samplePlaceholder": "Saisissez un texte d’aperçu…",
   "top.sampleAria": "Texte d’aperçu",
   "top.sizeAria": "Taille d’aperçu",

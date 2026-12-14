@@ -69,6 +69,8 @@
   "script.korean": "Koreanisch",
   "script.vietnamese": "Vietnamesisch",
   "top.rescan": "Schriftordner neu einlesen",
+  "top.upload": "Schriften aus Dateien hinzufügen …",
+  "top.uploadFilter": "Schriftdateien und .zip-Archive",
   "top.samplePlaceholder": "Vorschautext eingeben…",
   "top.sampleAria": "Vorschautext",
   "top.sizeAria": "Vorschaugröße",

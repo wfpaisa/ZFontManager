@@ -69,6 +69,8 @@
   "script.korean": "Koreai",
   "script.vietnamese": "Vietnámi",
   "top.rescan": "Betűtípusmappák újbóli vizsgálata",
+  "top.upload": "Betűtípusok hozzáadása fájlból…",
+  "top.uploadFilter": "Betűtípusfájlok és .zip archívumok",
   "top.samplePlaceholder": "Írj be egy mintaszöveget…",
   "top.sampleAria": "Mintaszöveg",
   "top.sizeAria": "Előnézet mérete",

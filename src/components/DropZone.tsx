@@ -8,6 +8,16 @@ import { ipc, type InstallMode, type InstallProgress } from "../lib/ipc";
 import { useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 
+// Tauri labels the drag position as physical pixels, but on Linux (GTK) it is
+// the widget's logical position already, so dividing by the scale factor
+// would push the pointer up and to the left of where it really is.
+const IS_LINUX = typeof navigator !== "undefined" && /linux/i.test(navigator.userAgent);
+
+function toCss(pos: { x: number; y: number }) {
+  const dpr = IS_LINUX ? 1 : window.devicePixelRatio || 1;
+  return { x: pos.x / dpr, y: pos.y / dpr };
+}
+
 export function DropZone() {
   const t = useT();
   const [dragging, setDragging] = useState(false);
@@ -25,24 +35,16 @@ export function DropZone() {
   const moveRef = useRef<HTMLDivElement>(null);
 
   const sideAt = (pos: { x: number; y: number }): InstallMode => {
-    const dpr = window.devicePixelRatio || 1;
+    const { x, y } = toCss(pos);
     const r = moveRef.current?.getBoundingClientRect();
-    if (
-      r &&
-      pos.x / dpr >= r.left &&
-      pos.x / dpr <= r.right &&
-      pos.y / dpr >= r.top &&
-      pos.y / dpr <= r.bottom
-    ) {
+    if (r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
       return "move";
     }
     return "link";
   };
 
   const collectionAt = (pos: { x: number; y: number }): string | null | undefined => {
-    const dpr = window.devicePixelRatio || 1;
-    const x = pos.x / dpr;
-    const y = pos.y / dpr;
+    const { x, y } = toCss(pos);
     for (const el of chipsRef.current?.querySelectorAll<HTMLElement>("[data-collection]") ?? []) {
       const r = el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {

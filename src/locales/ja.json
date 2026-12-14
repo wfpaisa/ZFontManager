@@ -69,6 +69,8 @@
   "script.korean": "ハングル",
   "script.vietnamese": "ベトナム語",
   "top.rescan": "フォントフォルダを再スキャン",
+  "top.upload": "ファイルからフォントを追加…",
+  "top.uploadFilter": "フォントファイルと .zip アーカイブ",
   "top.samplePlaceholder": "プレビュー用の文字を入力…",
   "top.sampleAria": "プレビューテキスト",
   "top.sizeAria": "プレビューサイズ",

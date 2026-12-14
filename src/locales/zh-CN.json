@@ -69,6 +69,8 @@
   "script.korean": "韩文",
   "script.vietnamese": "越南文",
   "top.rescan": "重新扫描字体目录",
+  "top.upload": "从文件添加字体…",
+  "top.uploadFilter": "字体文件和 .zip 压缩包",
   "top.samplePlaceholder": "输入一句预览文字…",
   "top.sampleAria": "预览文字",
   "top.sizeAria": "预览字号",

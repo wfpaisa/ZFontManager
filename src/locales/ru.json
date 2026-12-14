@@ -69,6 +69,8 @@
   "script.korean": "Корейский",
   "script.vietnamese": "Вьетнамский",
   "top.rescan": "Пересканировать папки шрифтов",
+  "top.upload": "Добавить шрифты из файлов…",
+  "top.uploadFilter": "Файлы шрифтов и архивы .zip",
   "top.samplePlaceholder": "Введите текст для примера…",
   "top.sampleAria": "Текст предпросмотра",
   "top.sizeAria": "Размер предпросмотра",

@@ -69,6 +69,8 @@
   "script.korean": "Korean",
   "script.vietnamese": "Vietnamese",
   "top.rescan": "Rescan font directories",
+  "top.upload": "Add fonts from files…",
+  "top.uploadFilter": "Font files and .zip archives",
   "top.samplePlaceholder": "Type a preview sentence…",
   "top.sampleAria": "Preview text",
   "top.sizeAria": "Preview size",

@@ -1,8 +1,8 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, Globe, RefreshCw, Search, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Download, ExternalLink, Globe, RefreshCw, X } from "lucide-react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { spring, springSnappy } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
@@ -43,7 +43,8 @@ export function NerdBrowser() {
   const install = useFontStore((s) => s.installNerdFamily);
   const previewFamily = usePathFontCss(detail ? `nerd-${detail.id}` : null, previewPath);
 
-  const [query, setQuery] = useState("");
+  // The top bar search box is the one search field of the Online section.
+  const query = useDeferredValue(useFontStore((s) => s.search));
   const [variants, setVariants] = useState<NerdVariant[]>(["standard", "mono"]);
 
   useEffect(() => {
@@ -125,25 +126,6 @@ export function NerdBrowser() {
 
   return (
     <div className="online-view">
-      <div className="online-bar">
-        <div className="online-search">
-          <Search size={14} strokeWidth={1.5} className="online-search-icon" />
-          <input
-            className="online-search-input"
-            type="text"
-            value={query}
-            placeholder={t("nerd.searchPlaceholder")}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label={t("nerd.searchPlaceholder")}
-          />
-          {query && (
-            <button className="search-clear" onClick={() => setQuery("")} aria-label={t("top.searchClear")}>
-              <X size={12} strokeWidth={2} />
-            </button>
-          )}
-        </div>
-      </div>
-
       <div className="online-meta">
         <span className="tabular">{t("online.showing", { shown: visible.length, total: families.length })}</span>
         {release && <span>· {t("nerd.release", { release })}</span>}

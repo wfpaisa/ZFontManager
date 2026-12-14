@@ -653,7 +653,6 @@
   "online.variableFont": "可変フォント",
   "online.variableYes": "はい",
   "online.lastModified": "更新日",
-  "online.files": "ファイル",
   "online.addToLibrary": "ライブラリに追加",
   "online.downloading": "ダウンロード中…",
   "online.downloadingProgress": "ダウンロード中 {done} / {total}…",

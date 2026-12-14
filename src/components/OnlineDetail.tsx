@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, GitBranch, Globe, RefreshCw, X } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { panelExit, springSoft } from "../design/springs";
 import { usePathFontCss } from "../lib/fontLoader";
 import { useT } from "../lib/i18n";
@@ -10,7 +10,8 @@ import { familySlug, githubFolderUrl, googleFontsUrl } from "../lib/onlineLinks"
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import { ipc, type NerdVariant, type OnlineFamilyDetail } from "../lib/ipc";
-import { defaultFile, fileForWeight, startWeight, weightOptions } from "../lib/onlineWeights";
+import { defaultFile, onlineStyles, startStyle, type OnlineStyle } from "../lib/onlineWeights";
+import { styleFontName, useStyleFont } from "../lib/cardPreview";
 import { useInkPadding } from "../lib/inkFit";
 import { InkLine } from "./InkLine";
 import { useFontStore, type SpecimenScheme } from "../state/fontStore";
@@ -134,7 +135,6 @@ function FontSpecimen({
   label,
   sub,
   weight,
-  controls,
 }: {
   family: string | null;
   text: string;
@@ -142,8 +142,6 @@ function FontSpecimen({
   sub: string;
   /** Moves a variable font along its weight axis. */
   weight?: number;
-  /** Extra controls under the big "Aa", above the scale. */
-  controls?: ReactNode;
 }) {
   const t = useT();
   const scheme = useFontStore((s) => s.specimenScheme);
@@ -172,12 +170,47 @@ function FontSpecimen({
 
       {!loaded && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
 
-      {controls}
       <SchemeToggle />
 
       {(scheme === "dark" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} />}
       {(scheme === "light" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} light />}
     </>
+  );
+}
+
+// A row of the Styles list, as in the library's panel: the style name drawn in
+// its own font, a highlighted bar on the one shown above.
+function OnlineStyleRow({ id, row, selected, onSelect }: { id: string; row: OnlineStyle; selected: boolean; onSelect: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const loaded = useStyleFont(id, row.file.filename, ref) === "loaded";
+  const ext = row.file.filename.split(".").pop()?.toUpperCase() ?? "";
+  return (
+    <div
+      ref={ref}
+      role="button"
+      tabIndex={0}
+      className={`style-row ${selected ? "style-selected" : ""}`}
+      aria-pressed={selected}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onSelect();
+      }}
+    >
+      <span
+        className="style-name"
+        style={{
+          fontFamily: loaded ? `"${styleFontName(id, row.file.filename)}"` : undefined,
+          fontVariationSettings: loaded && row.variable ? `"wght" ${row.weight}` : undefined,
+        }}
+      >
+        {row.label}
+      </span>
+      <span className="style-fmt" title={row.file.filename}>
+        {ext}
+      </span>
+    </div>
   );
 }
 
@@ -209,15 +242,17 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
 
-  // Weights: a static family has one file per weight, a variable one moves
-  // along its axis in a single file.
+  // The Styles list: a static family has a file per style, a variable one
+  // moves along its weight axis in one file.
   const variable = entry?.variable ?? false;
-  const weights = useMemo(
-    () => weightOptions(detail.files, entry?.weights ?? null, variable),
+  const styles = useMemo(
+    () => onlineStyles(detail.files, entry?.weights ?? null, variable),
     [detail.files, entry?.weights, variable],
   );
-  const [weight, setWeight] = useState(() => startWeight(weights));
-  const file = fileForWeight(detail.files, weight, variable);
+  const [styleKey, setStyleKey] = useState<string | null>(() => startStyle(styles)?.key ?? null);
+  const style = styles.find((r) => r.key === styleKey) ?? startStyle(styles);
+  const file = style?.file ?? defaultFile(detail.files);
+  const weight = style?.weight ?? 400;
   const isDefault = !file || file.filename === defaultFile(detail.files)?.filename;
   const [fetched, setFetched] = useState<{ filename: string; path: string } | null>(null);
   useEffect(() => {
@@ -247,18 +282,7 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         text={text}
         label={t(onlineCatKey(detail.category))}
         sub={t("detail.stylesCount", { count: styleCount })}
-        weight={variable ? weight : undefined}
-        controls={
-          weights.length > 1 && (
-            <div className="weight-chips" role="group" aria-label={t("online.weights")}>
-              {weights.map((w) => (
-                <button key={w} className="weight-chip tabular" aria-pressed={w === weight} onClick={() => setWeight(w)}>
-                  {w}
-                </button>
-              ))}
-            </div>
-          )
-        }
+        weight={style?.variable ? weight : undefined}
       />
 
       <section className="detail-meta">
@@ -330,15 +354,18 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
       </section>
 
       <section>
-        <div className="detail-heading">{t("online.files")}</div>
-        <ul className="online-files">
-          {detail.files.map((f) => (
-            <li key={f.filename}>
-              <span>{f.fullName || f.postScriptName}</span>
-              <span className="detail-mono online-file-name">{f.filename}</span>
-            </li>
+        <div className="detail-heading">{t("detail.styles")}</div>
+        <div className="style-list">
+          {styles.map((r) => (
+            <OnlineStyleRow
+              key={r.key}
+              id={detail.id}
+              row={r}
+              selected={r.key === style?.key}
+              onSelect={() => setStyleKey(r.key)}
+            />
           ))}
-        </ul>
+        </div>
       </section>
 
       <div className="online-detail-foot">

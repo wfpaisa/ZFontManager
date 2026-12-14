@@ -33,6 +33,24 @@ const nerdQueue = createCardQueue(async (id) => {
   }
 }, 3);
 
+// The files of the Styles list of an Online panel, so each row can be drawn in
+// its own style. The key is the family id and the file name.
+const SEP = "\u0000";
+export function styleFontName(id: string, filename: string): string {
+  return `zfm-style-${id}-${filename}`.replace(/[^\w-]/g, "_");
+}
+
+const styleQueue = createCardQueue(async (key) => {
+  const [id, filename] = key.split(SEP);
+  const path = await ipc.onlinePreview(id, filename);
+  const name = styleFontName(id, filename);
+  try {
+    await addFont(name, `url("${convertFileSrc(path)}")`);
+  } catch {
+    await addFont(name, await ipc.getPreviewFont(path, 0));
+  }
+}, 3);
+
 export type CardPreview = "pending" | "loaded" | "failed";
 
 // Loads the sample font of an item once it scrolls into view, and lets go of
@@ -69,6 +87,10 @@ function useVisibleLoad(queue: CardQueue, id: string, ref: RefObject<Element | n
 
 export function useCardPreview(id: string, ref: RefObject<Element | null>, enabled: boolean): CardPreview {
   return useVisibleLoad(cardQueue, id, ref, enabled);
+}
+
+export function useStyleFont(id: string, filename: string, ref: RefObject<Element | null>): CardPreview {
+  return useVisibleLoad(styleQueue, `${id}${SEP}${filename}`, ref, true);
 }
 
 export function useNerdPreview(id: string, ref: RefObject<Element | null>): CardPreview {

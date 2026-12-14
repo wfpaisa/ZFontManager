@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaultFile, fileForWeight, startWeight, weightOptions } from "../src/lib/onlineWeights.ts";
+import { defaultFile, onlineStyles, startStyle, styleLabel } from "../src/lib/onlineWeights.ts";
 import type { OnlineFile } from "../src/lib/ipc.ts";
 
 const file = (filename: string, style: string, weight: number): OnlineFile => ({
@@ -18,38 +18,56 @@ const statics = [
   file("X-Regular.ttf", "normal", 400),
   file("X-BoldItalic.ttf", "italic", 700),
   file("X-Light.ttf", "normal", 300),
+  file("X-Italic.ttf", "italic", 400),
 ];
 
-test("static families offer the weights of their upright files, sorted", () => {
-  assert.deepEqual(weightOptions(statics, [100, 900], false), [300, 400, 700]);
+test("style names follow the usual typographic ones", () => {
+  assert.equal(styleLabel(400, false), "Regular");
+  assert.equal(styleLabel(600, false), "SemiBold");
+  assert.equal(styleLabel(400, true), "Italic");
+  assert.equal(styleLabel(700, true), "Bold Italic");
+  assert.equal(styleLabel(450, false), "450");
 });
 
-test("a family with only italic files still offers their weights", () => {
-  assert.deepEqual(weightOptions([file("I.ttf", "italic", 500)], null, false), [500]);
+test("a static family lists one row per file, upright first and light to heavy", () => {
+  const rows = onlineStyles(statics, [100, 900], false);
+  assert.deepEqual(
+    rows.map((r) => r.label),
+    ["Light", "Regular", "Bold", "Italic", "Bold Italic"],
+  );
+  assert.ok(rows.every((r) => !r.variable));
+  assert.equal(rows[2].file.filename, "X-Bold.ttf");
 });
 
-test("variable families offer the catalogue's weights", () => {
-  assert.deepEqual(weightOptions([file("V[wght].ttf", "normal", 400)], [900, 100, 500], true), [100, 500, 900]);
-});
-
-test("a variable family without catalogue weights falls back to its files", () => {
-  assert.deepEqual(weightOptions([file("V[wght].ttf", "normal", 400)], null, true), [400]);
-});
-
-test("the start weight is regular, or the closest to it", () => {
-  assert.equal(startWeight([300, 400, 700]), 400);
-  assert.equal(startWeight([100, 600, 900]), 600);
-  assert.equal(startWeight([200, 600]), 200);
-  assert.equal(startWeight([]), 400);
-});
-
-test("each static weight has its own upright file", () => {
-  assert.equal(fileForWeight(statics, 700, false)?.filename, "X-Bold.ttf");
-  assert.equal(fileForWeight(statics, 300, false)?.filename, "X-Light.ttf");
-  assert.equal(defaultFile(statics)?.filename, "X-Regular.ttf");
-});
-
-test("a variable family keeps its default file whatever the weight", () => {
+test("a variable family lists a row per catalogue weight for each of its files", () => {
   const v = [file("V-Italic[wght].ttf", "italic", 400), file("V[wght].ttf", "normal", 400)];
-  assert.equal(fileForWeight(v, 800, true)?.filename, "V[wght].ttf");
+  const rows = onlineStyles(v, [700, 400, 400, 100], true);
+  assert.deepEqual(
+    rows.map((r) => r.label),
+    ["Thin", "Regular", "Bold", "Thin Italic", "Italic", "Bold Italic"],
+  );
+  assert.ok(rows.every((r) => r.variable));
+  assert.equal(rows[2].file.filename, "V[wght].ttf");
+  assert.equal(rows[2].weight, 700);
+});
+
+test("a variable family without catalogue weights falls back to its file's weight", () => {
+  const rows = onlineStyles([file("V[wght].ttf", "normal", 400)], null, true);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].variable, false);
+});
+
+test("a file listed twice gives one row", () => {
+  assert.equal(onlineStyles([file("A.ttf", "normal", 400), file("A.ttf", "normal", 400)], null, false).length, 1);
+});
+
+test("the start row is regular upright, or the closest upright weight", () => {
+  assert.equal(startStyle(onlineStyles(statics, null, false))?.label, "Regular");
+  assert.equal(startStyle(onlineStyles([file("a", "normal", 700), file("b", "normal", 200)], null, false))?.weight, 200);
+  assert.equal(startStyle(onlineStyles([file("i", "italic", 500)], null, false))?.label, "Medium Italic");
+  assert.equal(startStyle([]), null);
+});
+
+test("the default preview file is the regular upright one", () => {
+  assert.equal(defaultFile(statics)?.filename, "X-Regular.ttf");
 });

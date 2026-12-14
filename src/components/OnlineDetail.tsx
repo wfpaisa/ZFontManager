@@ -12,7 +12,7 @@ import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import type { NerdVariant, OnlineFamilyDetail } from "../lib/ipc";
 import { useInkPadding } from "../lib/inkFit";
 import { InkLine } from "./InkLine";
-import { SIZES, useFontStore } from "../state/fontStore";
+import { useFontStore } from "../state/fontStore";
 import { PanelResizer } from "./PanelResizer";
 
 export const NERD_VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
@@ -69,6 +69,55 @@ function PanelHead({ title, onClose, closeDisabled }: { title: string; onClose: 
 const SPECIMEN_STRIP = "ABCDEFGHIJKLM abcdefghijklm 0123456789 ?!&";
 const WATERFALL = [14, 20, 28, 40, 56];
 
+// The big "Aa", the sample strip and the size waterfall, as in the library's
+// detail panel. `family` is the loaded preview font, null while it loads.
+function FontSpecimen({ family: loaded, text, label, sub }: { family: string | null; text: string; label: string; sub: string }) {
+  const t = useT();
+  const heroInk = useInkPadding(loaded, "Aa", 56, 1, false);
+  const stripInk = useInkPadding(loaded, SPECIMEN_STRIP, 13, 1.3, false);
+  const family = loaded ?? undefined;
+  return (
+    <>
+      <section className="detail-specimen" aria-live="polite">
+        <span className="specimen-glyphs" style={{ ...heroInk, fontFamily: family }}>
+          Aa
+        </span>
+        <span className="specimen-meta">
+          <span className="specimen-style">{label}</span>
+          <span className="specimen-sub tabular">{sub}</span>
+        </span>
+        <span
+          className="specimen-strip"
+          aria-hidden="true"
+          style={{ ...stripInk, paddingTop: 10 + Number(stripInk?.paddingTop ?? 0), fontFamily: family }}
+        >
+          {SPECIMEN_STRIP}
+        </span>
+      </section>
+
+      {!loaded && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
+
+      <section className="detail-waterfall">
+        {WATERFALL.map((px) => (
+          <InkLine
+            key={px}
+            className="waterfall-line"
+            fontFamily={loaded}
+            text={text}
+            size={px}
+            lineHeight={1.15}
+            italic={false}
+            style={{ fontFamily: family, fontSize: px }}
+          >
+            <span className="waterfall-px tabular">{px}</span>
+            {text}
+          </InkLine>
+        ))}
+      </section>
+    </>
+  );
+}
+
 function GoogleDetail() {
   const t = useT();
   const detail = useFontStore((s) => s.onlineDetail);
@@ -98,51 +147,18 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   const install = useFontStore((s) => s.installOnlineFamily);
   const previewFamily = usePathFontCss(detail.id, previewPath);
   const text = previewText(sampleText, detail.family, previewUppercase);
-  const heroInk = useInkPadding(previewFamily, "Aa", 56, 1, false);
-  const stripInk = useInkPadding(previewFamily, SPECIMEN_STRIP, 13, 1.3, false);
-  const family = previewFamily ?? undefined;
   const styleCount = entry?.styles.length ?? detail.files.length;
 
   return (
     <div className="detail-inner online-panel">
       <PanelHead title={detail.family} onClose={closeFamily} closeDisabled={!!downloading} />
 
-      <section className="detail-specimen" aria-live="polite">
-        <span className="specimen-glyphs" style={{ ...heroInk, fontFamily: family }}>
-          Aa
-        </span>
-        <span className="specimen-meta">
-          <span className="specimen-style">{t(onlineCatKey(detail.category))}</span>
-          <span className="specimen-sub tabular">{t("detail.stylesCount", { count: styleCount })}</span>
-        </span>
-        <span
-          className="specimen-strip"
-          aria-hidden="true"
-          style={{ ...stripInk, paddingTop: 10 + Number(stripInk?.paddingTop ?? 0), fontFamily: family }}
-        >
-          {SPECIMEN_STRIP}
-        </span>
-      </section>
-
-      {!previewFamily && <div className="online-preview-pending">{t("online.previewLoading")}</div>}
-
-      <section className="detail-waterfall">
-        {WATERFALL.map((px) => (
-          <InkLine
-            key={px}
-            className="waterfall-line"
-            fontFamily={previewFamily}
-            text={text}
-            size={px}
-            lineHeight={1.15}
-            italic={false}
-            style={{ fontFamily: family, fontSize: px }}
-          >
-            <span className="waterfall-px tabular">{px}</span>
-            {text}
-          </InkLine>
-        ))}
-      </section>
+      <FontSpecimen
+        family={previewFamily}
+        text={text}
+        label={t(onlineCatKey(detail.category))}
+        sub={t("detail.stylesCount", { count: styleCount })}
+      />
 
       <section className="detail-meta">
         <dl>
@@ -256,7 +272,6 @@ function NerdDetail() {
   const progress = useFontStore((s) => s.onlineProgress);
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
-  const sizeIndex = useFontStore((s) => s.sizeIndex);
   const closeFamily = useFontStore((s) => s.closeNerdFamily);
   const install = useFontStore((s) => s.installNerdFamily);
   const previewFamily = usePathFontCss(detail ? `nerd-${detail.id}` : null, previewPath);
@@ -277,15 +292,12 @@ function NerdDetail() {
         <span>{t("nerd.patchedFrom", { name: detail.original, version: detail.version })}</span>
       </div>
 
-      <div className="online-preview" aria-live="polite">
-        {previewFamily ? (
-          <p className="online-preview-text" style={{ fontFamily: `"${previewFamily}"`, fontSize: SIZES[sizeIndex] }}>
-            {previewText(sampleText, detail.original, previewUppercase)}
-          </p>
-        ) : (
-          <p className="online-preview-text online-preview-pending">{t("online.previewLoading")}</p>
-        )}
-      </div>
+      <FontSpecimen
+        family={previewFamily}
+        text={previewText(sampleText, detail.original, previewUppercase)}
+        label={detail.original}
+        sub={detail.version}
+      />
       <p className="nerd-note">{t("nerd.previewNote", { name: detail.original })}</p>
 
       <div className="nerd-variants" role="group" aria-label={t("nerd.variants")}>

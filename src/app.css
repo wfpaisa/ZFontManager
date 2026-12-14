@@ -4260,6 +4260,34 @@ div.list-row {
   font-weight: 600;
   color: var(--text-primary);
 }
+.online-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.online-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--field-bg);
+  border: 1px solid var(--line);
+  transition: border-color var(--t-quick) var(--ease-out), background-color var(--t-quick) var(--ease-out);
+}
+.online-link-btn:hover {
+  border-color: var(--line-strong);
+}
+.online-link-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.online-link-btn > svg:last-child {
+  color: var(--text-tertiary);
+}
 .online-link {
   display: inline-flex;
   align-items: center;

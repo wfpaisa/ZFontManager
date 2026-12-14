@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, RefreshCw, X } from "lucide-react";
+import { Download, ExternalLink, GitBranch, Globe, RefreshCw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { panelExit, springSoft } from "../design/springs";
 import { usePathFontCss } from "../lib/fontLoader";
 import { useT } from "../lib/i18n";
 import { onlineCatKey } from "../lib/onlineFilters";
+import { familySlug, githubFolderUrl, googleFontsUrl } from "../lib/onlineLinks";
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
 import type { NerdVariant, OnlineFamilyDetail } from "../lib/ipc";
@@ -182,11 +183,27 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         </dl>
       </section>
 
+      <section className="online-links" aria-label={t("online.links")}>
+        <button className="online-link-btn" onClick={() => void openUrl(googleFontsUrl(detail.family))}>
+          <Globe size={14} strokeWidth={1.5} />
+          <span>{t("online.openInGoogleFonts")}</span>
+          <ExternalLink size={11} strokeWidth={1.5} />
+        </button>
+        <button
+          className="online-link-btn"
+          onClick={() => void openUrl(githubFolderUrl(detail.sourceDir, detail.id))}
+        >
+          <GitBranch size={14} strokeWidth={1.5} />
+          <span>{t("online.sourceOnGithub")}</span>
+          <ExternalLink size={11} strokeWidth={1.5} />
+        </button>
+      </section>
+
       <section className="online-licence">
         <div className="online-licence-row">
           <span className="online-licence-name">{detail.licenseName}</span>
           <button className="online-link" onClick={() => void openUrl(detail.licenseUrl)}>
-            {t("online.fullText")} <ExternalLink size={11} strokeWidth={1.5} />
+            {t("online.licenseText")} <ExternalLink size={11} strokeWidth={1.5} />
           </button>
         </div>
         {detail.reservedFontName && (
@@ -209,7 +226,7 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
 
       <div className="online-detail-foot">
         <span className="online-source detail-mono">
-          {t("online.sourceLine", { dir: detail.sourceDir, id: detail.id.replace(/-/g, "") })}
+          {t("online.sourceLine", { dir: detail.sourceDir, id: familySlug(detail.id) })}
         </span>
         <button className="online-download" onClick={() => void install(detail.id)} disabled={!!downloading}>
           {downloading === detail.id ? (

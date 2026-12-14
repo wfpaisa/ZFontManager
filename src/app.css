@@ -4154,9 +4154,9 @@ h2.detail-title.copy-name {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
 }
-/* List view columns: family | sample | styles | category | licence | install */
+/* List view columns: family | sample | styles | format | category | licence | install */
 .online-cols {
-  grid-template-columns: minmax(150px, 260px) minmax(0, 1fr) 56px 110px 72px 196px;
+  grid-template-columns: minmax(150px, 260px) minmax(0, 1fr) 56px 88px 110px 72px 196px;
 }
 div.list-row {
   cursor: pointer;
@@ -4205,20 +4205,6 @@ div.list-row {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-}
-/* The name and the VAR tag side by side; the tag keeps its full height and
-   only the name is cut with an ellipsis. */
-.row-name-flex {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.row-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .card-count {
   flex-shrink: 0;

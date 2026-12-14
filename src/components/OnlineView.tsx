@@ -7,6 +7,7 @@ import { useT } from "../lib/i18n";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
+import { FormatBadge } from "./FamilyCard";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
@@ -162,6 +163,7 @@ function GoogleBrowser() {
               <span>{t("list.family")}</span>
               <span>{t("top.sampleAria")}</span>
               <span className="col-styles">{t("list.styles")}</span>
+              <span className="col-format">{t("list.format")}</span>
               <span>{t("online.categories")}</span>
               <span>{t("detail.license")}</span>
               <span />
@@ -298,10 +300,7 @@ function OnlineRow({
       onClick={onOpen}
       onKeyDown={openKeys(onOpen)}
     >
-      <span className="row-name row-name-flex">
-        {f.variable && <span className="badge badge-variable">VAR</span>}
-        <span className="row-title">{f.family}</span>
-      </span>
+      <span className="row-name">{f.family}</span>
       <span className="col-sample" aria-hidden="true">
         {preview === "loaded" ? (
           <span style={{ fontFamily: `"${cardFontName(f.id)}"`, fontSize: size }}>{text}</span>
@@ -312,6 +311,10 @@ function OnlineRow({
         )}
       </span>
       <span className="col-styles tabular">{styleTotal(f)}</span>
+      <span className="col-format">
+        {/* google/fonts ships TrueType files; the catalogue does not say otherwise */}
+        <FormatBadge formats={["ttf"]} isVariable={f.variable} />
+      </span>
       <span className="col-text">{t(catKey(f.category))}</span>
       <span className="col-text">{licenseShort(f.license)}</span>
       <span className="col-status">

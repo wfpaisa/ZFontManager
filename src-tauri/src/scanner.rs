@@ -112,15 +112,43 @@ pub fn scan_all(app: &tauri::AppHandle, extra: &[String], managed: &Path) -> Vec
         })
         .collect();
 
+    // Reading every font is the slow part of a first scan and each file is
+    // independent, so the files are parsed on several threads, each taking the
+    // next unread one. The result is sorted below, so the order is unaffected.
     let total = files.len();
-    let mut faces = Vec::with_capacity(total);
-    for (done, (path, base_source)) in files.into_iter().enumerate() {
-        let source = classify(&path, base_source, managed);
-        faces.extend(parser::parse_font_file(&path, source));
-        if done % 25 == 0 || done + 1 == total {
-            let _ = app.emit("scan:progress", ScanProgress { done: done + 1, total });
-        }
-    }
+    let workers = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(4)
+        .clamp(1, 8)
+        .min(total.max(1));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let mut faces: Vec<FontFace> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut found = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some((path, base_source)) = files.get(i) else {
+                            break;
+                        };
+                        let source = classify(path, *base_source, managed);
+                        found.extend(parser::parse_font_file(path, source));
+                        let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+                        if n % 25 == 0 || n == total {
+                            let _ = app.emit("scan:progress", ScanProgress { done: n, total });
+                        }
+                    }
+                    found
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|h| h.join().unwrap_or_default())
+            .collect()
+    });
 
     faces.sort_by(|a, b| a.id.cmp(&b.id));
     faces.dedup_by(|a, b| a.id == b.id);

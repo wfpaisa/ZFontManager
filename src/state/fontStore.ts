@@ -539,89 +539,101 @@ export const useFontStore = create<FontStore>((set, get) => ({
     applyTheme(get().themePref);
     applyMotionPref(get().motionPref);
     applyTransparencyPref(get().transparencyPref);
-    try {
-      const scale = get().uiScale;
-      set({ appliedScale: await ipc.setUiScale(scale === "auto" ? null : scale) });
-    } catch {
-    }
-    try {
-      set({ settings: await ipc.getSettings() });
-    } catch {
-    }
-    try {
-      set({ adobeAvailable: await ipc.adobeAvailable() });
-    } catch {
-    }
-    await get().loadEditors();
-    const checkStudio = () =>
-      ipc
-        .studioAvailable()
-        .then((studioAvailable) => set({ studioAvailable }))
-        .catch(() => set({ studioAvailable: false }));
-    await checkStudio();
-    window.addEventListener("focus", () => void checkStudio());
-    await listen<string>("studio:reveal", async (e) => {
-      const family = e.payload;
-      const known = () => get().fonts.some((f) => f.family === family);
-      if (!known() && get().phase !== "scanning") await get().rescan();
-      if (known()) get().select(family);
-    });
-
-    let watchTimer: ReturnType<typeof setTimeout> | undefined;
-    await listen("fonts:changed", () => {
-      clearTimeout(watchTimer);
-      watchTimer = setTimeout(() => {
-        if (get().phase === "scanning") return;
-        const before = get().fonts.length;
-        void get()
-          .rescan()
-          .then(() => {
-            const after = get().fonts.length;
-            if (after !== before) {
-              toast.success(
-                t("toast.libraryUpdated"),
-                after > before
-                  ? t("toast.newFontsFound", { count: after - before })
-                  : t("toast.fontsRemoved", { count: before - after }),
-              );
-            }
-          });
-      }, 1500);
-    });
-    await listen<AffinityEvent>("affinity:event", (e) => {
-      const evt = e.payload;
-      if (evt.kind === "needs") {
-        const paths = matchAffinityFonts(
-          get().fonts,
-          evt.docs.flatMap((d) => d.fonts),
-        );
-        if (paths.length === 0) return;
-        void (async () => {
-          try {
-            const activated = await ipc.affinitySessionActivate(paths);
-            if (activated.length === 0) return;
-            const titles = [...new Set(evt.docs.map((d) => d.title))].join(", ");
-            toast.success(
-              t("toast.affinityActivated", { count: activated.length, docs: titles }),
-              undefined,
-              "activate",
-            );
-            await get().rescan();
-          } catch (err) {
-            toast.error(t("toast.affinityError"), String(err));
-          }
-        })();
-      } else if (evt.kind === "deactivated") {
-        toast.success(t("toast.affinityDeactivated"), undefined, "activate");
-        void get().rescan();
-      } else if (evt.kind === "error") {
-        toast.error(t("toast.affinityError"), evt.message ?? "");
+    // Scale and settings decide how the window looks and whether it shows at
+    // all, so they gate the first paint; neither depends on the other.
+    await Promise.all([
+      (async () => {
+        try {
+          const scale = get().uiScale;
+          set({ appliedScale: await ipc.setUiScale(scale === "auto" ? null : scale) });
+        } catch {
+        }
+      })(),
+      (async () => {
+        try {
+          set({ settings: await ipc.getSettings() });
+        } catch {
+        }
+      })(),
+    ]);
+    // Everything below used to hold the window back until the font scan ended.
+    // The scan now runs behind the skeleton and the rest of the setup beside it.
+    void get().rescan();
+    void (async () => {
+      try {
+        set({ adobeAvailable: await ipc.adobeAvailable() });
+      } catch {
       }
-    });
-    await listen<OnlineProgress>("online:progress", (e) => {
-      set({ onlineProgress: e.payload });
-    });
-    await get().rescan();
+      await get().loadEditors();
+      const checkStudio = () =>
+        ipc
+          .studioAvailable()
+          .then((studioAvailable) => set({ studioAvailable }))
+          .catch(() => set({ studioAvailable: false }));
+      await checkStudio();
+      window.addEventListener("focus", () => void checkStudio());
+      await listen<string>("studio:reveal", async (e) => {
+        const family = e.payload;
+        const known = () => get().fonts.some((f) => f.family === family);
+        if (!known() && get().phase !== "scanning") await get().rescan();
+        if (known()) get().select(family);
+      });
+
+      let watchTimer: ReturnType<typeof setTimeout> | undefined;
+      await listen("fonts:changed", () => {
+        clearTimeout(watchTimer);
+        watchTimer = setTimeout(() => {
+          if (get().phase === "scanning") return;
+          const before = get().fonts.length;
+          void get()
+            .rescan()
+            .then(() => {
+              const after = get().fonts.length;
+              if (after !== before) {
+                toast.success(
+                  t("toast.libraryUpdated"),
+                  after > before
+                    ? t("toast.newFontsFound", { count: after - before })
+                    : t("toast.fontsRemoved", { count: before - after }),
+                );
+              }
+            });
+        }, 1500);
+      });
+      await listen<AffinityEvent>("affinity:event", (e) => {
+        const evt = e.payload;
+        if (evt.kind === "needs") {
+          const paths = matchAffinityFonts(
+            get().fonts,
+            evt.docs.flatMap((d) => d.fonts),
+          );
+          if (paths.length === 0) return;
+          void (async () => {
+            try {
+              const activated = await ipc.affinitySessionActivate(paths);
+              if (activated.length === 0) return;
+              const titles = [...new Set(evt.docs.map((d) => d.title))].join(", ");
+              toast.success(
+                t("toast.affinityActivated", { count: activated.length, docs: titles }),
+                undefined,
+                "activate",
+              );
+              await get().rescan();
+            } catch (err) {
+              toast.error(t("toast.affinityError"), String(err));
+            }
+          })();
+        } else if (evt.kind === "deactivated") {
+          toast.success(t("toast.affinityDeactivated"), undefined, "activate");
+          void get().rescan();
+        } else if (evt.kind === "error") {
+          toast.error(t("toast.affinityError"), evt.message ?? "");
+        }
+      });
+      await listen<OnlineProgress>("online:progress", (e) => {
+        set({ onlineProgress: e.payload });
+      });
+    })().catch((e) => console.error("startup setup failed", e));
   },
 
   rescan: async () => {

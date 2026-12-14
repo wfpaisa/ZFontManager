@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, GitBranch, Globe, RefreshCw, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { panelExit, springSoft } from "../design/springs";
 import { usePathFontCss } from "../lib/fontLoader";
 import { useT } from "../lib/i18n";
@@ -9,7 +9,8 @@ import { onlineCatKey } from "../lib/onlineFilters";
 import { familySlug, githubFolderUrl, googleFontsUrl } from "../lib/onlineLinks";
 import { previewText } from "../lib/familyState";
 import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
-import { ipc, type NerdVariant, type OnlineFamilyDetail } from "../lib/ipc";
+import { ipc, type NerdVariant, type OnlineFamilyDetail, type VariationAxis } from "../lib/ipc";
+import { AxisSliders } from "./AxisSliders";
 import { defaultFile, onlineStyles, startStyle, type OnlineStyle } from "../lib/onlineWeights";
 import { styleFontName, useStyleFont } from "../lib/cardPreview";
 import { useInkPadding } from "../lib/inkFit";
@@ -134,21 +135,23 @@ function FontSpecimen({
   text,
   label,
   sub,
-  weight,
+  variation,
+  after,
 }: {
   family: string | null;
   text: string;
   label: string;
   sub: string;
-  /** Moves a variable font along its weight axis. */
-  weight?: number;
+  /** `font-variation-settings` for a variable font. */
+  variation?: string;
+  /** Shown after the scale (the axis sliders). */
+  after?: ReactNode;
 }) {
   const t = useT();
   const scheme = useFontStore((s) => s.specimenScheme);
   const heroInk = useInkPadding(loaded, "Aa", 56, 1, false);
   const stripInk = useInkPadding(loaded, SPECIMEN_STRIP, 13, 1.3, false);
   const family = loaded ?? undefined;
-  const variation = weight ? `"wght" ${weight}` : undefined;
   return (
     <>
       <section className="detail-specimen" aria-live="polite">
@@ -174,6 +177,7 @@ function FontSpecimen({
 
       {(scheme === "dark" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} />}
       {(scheme === "light" || scheme === "both") && <Waterfall family={loaded} text={text} variation={variation} light />}
+      {after}
     </>
   );
 }
@@ -202,7 +206,6 @@ function OnlineStyleRow({ id, row, selected, onSelect }: { id: string; row: Onli
         className="style-name"
         style={{
           fontFamily: loaded ? `"${styleFontName(id, row.file.filename)}"` : undefined,
-          fontVariationSettings: loaded && row.variable ? `"wght" ${row.weight}` : undefined,
         }}
       >
         {row.label}
@@ -242,17 +245,12 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
 
-  // The Styles list: a static family has a file per style, a variable one
-  // moves along its weight axis in one file.
-  const variable = entry?.variable ?? false;
-  const styles = useMemo(
-    () => onlineStyles(detail.files, entry?.weights ?? null, variable),
-    [detail.files, entry?.weights, variable],
-  );
+  // The Styles list has a row per file. A variable family has few files and
+  // gets axis sliders, read from the font itself, as in the library.
+  const styles = useMemo(() => onlineStyles(detail.files), [detail.files]);
   const [styleKey, setStyleKey] = useState<string | null>(() => startStyle(styles)?.key ?? null);
   const style = styles.find((r) => r.key === styleKey) ?? startStyle(styles);
   const file = style?.file ?? defaultFile(detail.files);
-  const weight = style?.weight ?? 400;
   const isDefault = !file || file.filename === defaultFile(detail.files)?.filename;
   const [fetched, setFetched] = useState<{ filename: string; path: string } | null>(null);
   useEffect(() => {
@@ -270,6 +268,27 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
   }, [detail.id, file?.filename, isDefault]);
   const previewPath = isDefault ? defaultPath : fetched?.filename === file?.filename ? fetched.path : null;
   const previewFamily = usePathFontCss(`${detail.id}:${file?.filename ?? ""}`, previewPath);
+  const [axes, setAxes] = useState<VariationAxis[]>([]);
+  const [axisValues, setAxisValues] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setAxes([]);
+    setAxisValues({});
+    if (!previewPath) return;
+    let stale = false;
+    ipc
+      .getAxes(previewPath, 0)
+      .then((list) => {
+        if (!stale) setAxes(list);
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [previewPath]);
+  const variation =
+    axes.length > 0 && Object.keys(axisValues).length > 0
+      ? axes.map((a) => `"${a.tag}" ${axisValues[a.tag] ?? a.default}`).join(", ")
+      : undefined;
   const text = previewText(sampleText, detail.family, previewUppercase);
   const styleCount = entry?.styles.length ?? detail.files.length;
 
@@ -282,7 +301,20 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         text={text}
         label={t(onlineCatKey(detail.category))}
         sub={t("detail.stylesCount", { count: styleCount })}
-        weight={style?.variable ? weight : undefined}
+        variation={variation}
+        after={
+          axes.length > 0 && (
+            <section>
+              <div className="detail-heading">{t("detail.variableAxes")}</div>
+              <AxisSliders
+                axes={axes}
+                values={axisValues}
+                onChange={(tag, v) => setAxisValues((prev) => ({ ...prev, [tag]: v }))}
+                onReset={() => setAxisValues({})}
+              />
+            </section>
+          )
+        }
       />
 
       <section className="detail-meta">
@@ -303,10 +335,10 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
               <dd className="tabular">{entry.weights.join(", ")}</dd>
             </>
           )}
-          {entry?.variable && (
+          {axes.length > 0 && (
             <>
-              <dt>{t("online.variableFont")}</dt>
-              <dd>{t("online.variableYes")}</dd>
+              <dt>{t("detail.axes")}</dt>
+              <dd>{axes.map((a) => `${a.tag} ${a.min}–${a.max}`).join(", ")}</dd>
             </>
           )}
           {entry && entry.subsets.length > 0 && (
@@ -353,20 +385,22 @@ function GoogleDetailBody({ detail }: { detail: OnlineFamilyDetail }) {
         <div className="online-licence-copy detail-mono">{detail.copyright}</div>
       </section>
 
-      <section>
-        <div className="detail-heading">{t("detail.styles")}</div>
-        <div className="style-list">
-          {styles.map((r) => (
-            <OnlineStyleRow
-              key={r.key}
-              id={detail.id}
-              row={r}
-              selected={r.key === style?.key}
-              onSelect={() => setStyleKey(r.key)}
-            />
-          ))}
-        </div>
-      </section>
+      {(styles.length > 1 || axes.length === 0) && (
+        <section>
+          <div className="detail-heading">{t("detail.styles")}</div>
+          <div className="style-list">
+            {styles.map((r) => (
+              <OnlineStyleRow
+                key={r.key}
+                id={detail.id}
+                row={r}
+                selected={r.key === style?.key}
+                onSelect={() => setStyleKey(r.key)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="online-detail-foot">
         <span className="online-source detail-mono">

@@ -1,15 +1,12 @@
 import type { OnlineFile } from "./ipc";
 
-// One row of the Styles list of an Online family: a file, and for a variable
-// font the weight to set on it.
+// One row of the Styles list of an Online family: one font file.
 export interface OnlineStyle {
   key: string;
   label: string;
   weight: number;
   italic: boolean;
   file: OnlineFile;
-  /** The file covers a weight range: move along its axis instead of loading another file. */
-  variable: boolean;
 }
 
 const NAMES: Record<number, string> = {
@@ -42,28 +39,17 @@ export function defaultFile(files: OnlineFile[]): OnlineFile | null {
   );
 }
 
-// The rows to list, upright before italic and light before heavy. A static
-// family has one row per file. A variable one has a few files, each covering
-// a range, so it gets one row per weight the catalogue lists for each file.
-export function onlineStyles(files: OnlineFile[], catalogueWeights: number[] | null, variable: boolean): OnlineStyle[] {
-  const unique = files.filter((f, i) => files.findIndex((g) => g.filename === f.filename) === i);
-  const rows: OnlineStyle[] = [];
-  for (const file of unique) {
-    const italic = file.style === "italic";
-    const weights =
-      variable && catalogueWeights && catalogueWeights.length > 0 ? [...new Set(catalogueWeights)] : [file.weight];
-    for (const weight of weights) {
-      rows.push({
-        key: `${file.filename}@${weight}`,
-        label: styleLabel(weight, italic),
-        weight,
-        italic,
-        file,
-        variable: variable && weights.length > 1,
-      });
-    }
-  }
-  return rows.sort((a, b) => Number(a.italic) - Number(b.italic) || a.weight - b.weight);
+// The rows to list: one per file, upright before italic and light before
+// heavy. A variable family has few files (upright, italic), each covering a
+// weight range, which its axis sliders move over.
+export function onlineStyles(files: OnlineFile[]): OnlineStyle[] {
+  return files
+    .filter((f, i) => files.findIndex((g) => g.filename === f.filename) === i)
+    .map((file) => {
+      const italic = file.style === "italic";
+      return { key: file.filename, label: styleLabel(file.weight, italic), weight: file.weight, italic, file };
+    })
+    .sort((a, b) => Number(a.italic) - Number(b.italic) || a.weight - b.weight);
 }
 
 // The row to start on: regular upright, or the upright weight closest to it.

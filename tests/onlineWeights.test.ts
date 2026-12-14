@@ -29,42 +29,31 @@ test("style names follow the usual typographic ones", () => {
   assert.equal(styleLabel(450, false), "450");
 });
 
-test("a static family lists one row per file, upright first and light to heavy", () => {
-  const rows = onlineStyles(statics, [100, 900], false);
+test("a family lists one row per file, upright first and light to heavy", () => {
+  const rows = onlineStyles(statics);
   assert.deepEqual(
     rows.map((r) => r.label),
     ["Light", "Regular", "Bold", "Italic", "Bold Italic"],
   );
-  assert.ok(rows.every((r) => !r.variable));
   assert.equal(rows[2].file.filename, "X-Bold.ttf");
 });
 
-test("a variable family lists a row per catalogue weight for each of its files", () => {
+test("a variable family lists its upright and italic files, not a row per weight", () => {
   const v = [file("V-Italic[wght].ttf", "italic", 400), file("V[wght].ttf", "normal", 400)];
-  const rows = onlineStyles(v, [700, 400, 400, 100], true);
   assert.deepEqual(
-    rows.map((r) => r.label),
-    ["Thin", "Regular", "Bold", "Thin Italic", "Italic", "Bold Italic"],
+    onlineStyles(v).map((r) => r.label),
+    ["Regular", "Italic"],
   );
-  assert.ok(rows.every((r) => r.variable));
-  assert.equal(rows[2].file.filename, "V[wght].ttf");
-  assert.equal(rows[2].weight, 700);
-});
-
-test("a variable family without catalogue weights falls back to its file's weight", () => {
-  const rows = onlineStyles([file("V[wght].ttf", "normal", 400)], null, true);
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].variable, false);
 });
 
 test("a file listed twice gives one row", () => {
-  assert.equal(onlineStyles([file("A.ttf", "normal", 400), file("A.ttf", "normal", 400)], null, false).length, 1);
+  assert.equal(onlineStyles([file("A.ttf", "normal", 400), file("A.ttf", "normal", 400)]).length, 1);
 });
 
 test("the start row is regular upright, or the closest upright weight", () => {
-  assert.equal(startStyle(onlineStyles(statics, null, false))?.label, "Regular");
-  assert.equal(startStyle(onlineStyles([file("a", "normal", 700), file("b", "normal", 200)], null, false))?.weight, 200);
-  assert.equal(startStyle(onlineStyles([file("i", "italic", 500)], null, false))?.label, "Medium Italic");
+  assert.equal(startStyle(onlineStyles(statics))?.label, "Regular");
+  assert.equal(startStyle(onlineStyles([file("a", "normal", 700), file("b", "normal", 200)]))?.weight, 200);
+  assert.equal(startStyle(onlineStyles([file("i", "italic", 500)]))?.label, "Medium Italic");
   assert.equal(startStyle([]), null);
 });
 

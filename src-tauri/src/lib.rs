@@ -228,12 +228,17 @@ async fn online_download(
 }
 
 #[tauri::command]
-async fn online_preview(app: tauri::AppHandle, store: State<'_, Store>, id: String) -> Result<String, String> {
+async fn online_preview(
+    app: tauri::AppHandle,
+    store: State<'_, Store>,
+    id: String,
+    file: Option<String>,
+) -> Result<String, String> {
     let client = {
         let state = store.0.lock().map_err(|e| e.to_string())?;
         net::client(&state)?
     };
-    let path = online::github::preview(&client, &id).await?;
+    let path = online::github::preview(&client, &id, file.as_deref()).await?;
     if let Some(parent) = std::path::Path::new(&path).parent() {
         allow_dir(&app, parent);
     }

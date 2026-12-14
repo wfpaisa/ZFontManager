@@ -211,7 +211,8 @@ export const ipc = {
   onlineCatalogue: (force: boolean) => invoke<OnlineCatalogue>("online_catalogue", { force }),
   onlineFamily: (id: string) => invoke<OnlineFamilyDetail>("online_family", { id }),
   onlineDownload: (id: string) => invoke<OnlineDownloadResult>("online_download", { id }),
-  onlinePreview: (id: string) => invoke<string>("online_preview", { id }),
+  // `file` is one of the family's filenames; left out it previews the regular face.
+  onlinePreview: (id: string, file?: string) => invoke<string>("online_preview", { id, file }),
   onlineCardPreview: (id: string) => invoke<ArrayBuffer>("online_card_preview", { id }),
   onlineClearStaging: (id: string) => invoke<void>("online_clear_staging", { id }),
   onlineHosts: () => invoke<string[]>("online_hosts"),

@@ -209,12 +209,12 @@ mod live {
             assert_eq!(face.style, "normal");
             assert_eq!(face.weight, 400);
             assert_eq!(face.filename, "Lora[wght].ttf");
-            let p1 = github::preview(&client, "lora").await.expect("preview download");
+            let p1 = github::preview(&client, "lora", None).await.expect("preview download");
             let m1 = std::fs::metadata(&p1).expect("preview file exists");
             assert!(m1.len() > 150_000);
             assert!(p1.ends_with("Lora[wght].ttf"));
             let before = std::fs::metadata(&p1).unwrap().modified().unwrap();
-            let p2 = github::preview(&client, "lora").await.expect("second preview reuses staging");
+            let p2 = github::preview(&client, "lora", None).await.expect("second preview reuses staging");
             assert_eq!(p1, p2);
             assert_eq!(std::fs::metadata(&p2).unwrap().modified().unwrap(), before, "file was re-downloaded instead of reused");
             github::clear_staging("lora");

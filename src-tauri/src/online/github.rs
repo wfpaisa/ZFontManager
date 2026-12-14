@@ -118,9 +118,22 @@ pub fn preview_face(det: &FamilyDetail) -> Option<&metadata_pb::PbFont> {
         .or_else(|| det.files.first())
 }
 
-pub async fn preview(client: &reqwest::Client, id: &str) -> Result<String, String> {
+// The file to preview: the one asked for by name, which has to be one the
+// family lists, or the default preview face when none is asked for.
+pub fn pick_face<'a>(det: &'a FamilyDetail, file: Option<&str>) -> Result<&'a metadata_pb::PbFont, String> {
+    match file {
+        Some(name) => det
+            .files
+            .iter()
+            .find(|f| f.filename == name)
+            .ok_or_else(|| format!("{} isn't one of the files of {}", name, det.family)),
+        None => preview_face(det).ok_or_else(|| "family lists no files".to_string()),
+    }
+}
+
+pub async fn preview(client: &reqwest::Client, id: &str, file: Option<&str>) -> Result<String, String> {
     let det = detail(client, id).await?;
-    let face = preview_face(&det).ok_or("family lists no files")?;
+    let face = pick_face(&det, file)?;
     let slug = slug_from_id(id);
     let path = fetch_into_staging(client, &det, &slug, face).await?;
     Ok(path.to_string_lossy().into_owned())
@@ -197,6 +210,53 @@ mod tests {
             family_url("ofl", "lora", "Lora[wght].ttf"),
             "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"
         );
+    }
+
+    fn pb_font(filename: &str, style: &str, weight: u16) -> metadata_pb::PbFont {
+        metadata_pb::PbFont {
+            name: "X".into(),
+            style: style.into(),
+            weight,
+            filename: filename.into(),
+            post_script_name: String::new(),
+            full_name: String::new(),
+            copyright: String::new(),
+        }
+    }
+
+    fn family_with(files: Vec<metadata_pb::PbFont>) -> FamilyDetail {
+        FamilyDetail {
+            id: "x".into(),
+            family: "X".into(),
+            designer: String::new(),
+            category: String::new(),
+            license: String::new(),
+            license_name: String::new(),
+            license_url: String::new(),
+            reserved_font_name: None,
+            copyright: String::new(),
+            files,
+            license_text: String::new(),
+            source_dir: "ofl".into(),
+        }
+    }
+
+    #[test]
+    fn previews_the_file_asked_for_or_the_regular_one() {
+        let det = family_with(vec![
+            pb_font("X-Bold.ttf", "normal", 700),
+            pb_font("X-Regular.ttf", "normal", 400),
+            pb_font("X-Italic.ttf", "italic", 400),
+        ]);
+        assert_eq!(pick_face(&det, None).unwrap().filename, "X-Regular.ttf");
+        assert_eq!(pick_face(&det, Some("X-Bold.ttf")).unwrap().filename, "X-Bold.ttf");
+    }
+
+    #[test]
+    fn refuses_a_file_the_family_does_not_list() {
+        let det = family_with(vec![pb_font("X-Regular.ttf", "normal", 400)]);
+        assert!(pick_face(&det, Some("../../etc/passwd")).is_err());
+        assert!(pick_face(&det, Some("Other.ttf")).is_err());
     }
 
     #[test]

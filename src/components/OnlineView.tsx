@@ -298,9 +298,9 @@ function OnlineRow({
       onClick={onOpen}
       onKeyDown={openKeys(onOpen)}
     >
-      <span className="row-name">
-        {f.variable && <span className="badge badge-variable row-badge">VAR</span>}
-        {f.family}
+      <span className="row-name row-name-flex">
+        {f.variable && <span className="badge badge-variable">VAR</span>}
+        <span className="row-title">{f.family}</span>
       </span>
       <span className="col-sample" aria-hidden="true">
         {preview === "loaded" ? (

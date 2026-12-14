@@ -13,11 +13,7 @@ import { useT } from "../lib/i18n";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
 import { previewText } from "../lib/familyState";
-
-const MIN_TILE = 220;
-const GAP = 14;
-const PAD = 20;
-const FOOTER = 58;
+import { COVER_GAP as GAP, coverGeometry } from "../lib/coverGrid";
 
 function hue(name: string): number {
   let h = 0;
@@ -163,10 +159,7 @@ export function CardView({ families }: { families: Family[] }) {
     return () => ro.disconnect();
   }, []);
 
-  const inner = Math.max(MIN_TILE, width - PAD * 2);
-  const cols = Math.max(1, Math.floor((inner + GAP) / (MIN_TILE + GAP)));
-  const tile = (inner - GAP * (cols - 1)) / cols;
-  const rowHeight = Math.round(tile * 0.75 + FOOTER + GAP);
+  const { cols, rowHeight } = coverGeometry(width);
   const rows = Math.ceil(families.length / cols);
 
   const virtualizer = useVirtualizer({

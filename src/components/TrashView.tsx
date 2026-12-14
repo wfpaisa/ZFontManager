@@ -1,16 +1,44 @@
 import { AnimatePresence, motion } from "motion/react";
-import { ArchiveRestore, Trash2 } from "lucide-react";
+import { ArchiveRestore, Copy, SearchX, Trash2 } from "lucide-react";
 import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
+import { toast } from "../design/primitives/Toast";
 import { useFontStore } from "../state/fontStore";
-import { useT } from "../lib/i18n";
+import { t as translate, useT } from "../lib/i18n";
+
+function copyPath(path: string, what: string) {
+  navigator.clipboard
+    .writeText(path)
+    .then(() => toast.success(translate("toast.copied", { what }), undefined, "tick"))
+    .catch((e) => toast.error(translate("toast.couldntCopy"), String(e)));
+}
 
 export function TrashView() {
   const t = useT();
-  const trash = useFontStore((s) => s.trash);
+  const all = useFontStore((s) => s.trash);
+  const search = useFontStore((s) => s.search);
+  const needle = search.trim().toLowerCase();
+  const trash = needle
+    ? all.filter((e) => `${e.family} ${e.originalPath}`.toLowerCase().includes(needle))
+    : all;
   const restoreTrash = useFontStore((s) => s.restoreTrash);
   const deleteTrashEntry = useFontStore((s) => s.deleteTrashEntry);
   const emptyTrash = useFontStore((s) => s.emptyTrash);
+
+  if (all.length > 0 && trash.length === 0) {
+    return (
+      <motion.div
+        className="empty-state"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={spring}
+      >
+        <span className="empty-tile"><SearchX size={26} strokeWidth={1.5} /></span>
+        <h2>{t("empty.search.title")}</h2>
+        <p>{t("empty.search.body")}</p>
+      </motion.div>
+    );
+  }
 
   if (trash.length === 0) {
     return (
@@ -56,6 +84,10 @@ export function TrashView() {
               onContextMenu={(e) =>
                 openContextMenu(e, [
                   { label: t("trash.restore"), action: () => void restoreTrash(entry.id) },
+                  {
+                    label: t("menu.copyFilePath"),
+                    action: () => copyPath(entry.originalPath, t("copy.filePath")),
+                  },
                   { kind: "separator" },
                   {
                     label: t("trash.deletePermanently"),
@@ -69,6 +101,15 @@ export function TrashView() {
                 <span className="trash-family">{entry.family}</span>
                 <span className="trash-path detail-mono">{entry.originalPath}</span>
               </div>
+              <motion.button
+                className="trash-action"
+                onClick={() => copyPath(entry.originalPath, t("copy.filePath"))}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Copy size={14} strokeWidth={1.5} />
+                {t("menu.copyFilePath")}
+              </motion.button>
               <motion.button
                 className="trash-action"
                 onClick={() => void restoreTrash(entry.id)}

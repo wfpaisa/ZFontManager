@@ -650,6 +650,8 @@ export function TopBar() {
   });
   const online = useFontStore((s) => s.nav.kind === "online" && s.settings.onlineFontsEnabled);
   const nerd = useFontStore((s) => s.onlineSource === "nerd");
+  // The trash only has a list to search; nothing else in the bar applies to it.
+  const trash = useFontStore((s) => s.nav.kind === "trash");
   const uploadable = useFontStore((s) => s.nav.kind === "library" || s.nav.kind === "collection");
   const searchAria = searchHint === "top.searchPlaceholder" ? "top.searchAria" : searchHint;
 
@@ -708,87 +710,91 @@ export function TopBar() {
         )}
       </div>
 
-      <div className="topbar-field topbar-sample" data-tour="sample">
-        <Type size={14} strokeWidth={1.5} className="field-icon" />
-        <input
-          value={sampleText}
-          onChange={(e) => setSampleText(e.target.value)}
-          placeholder={t("top.samplePlaceholder")}
-          aria-label={t("top.sampleAria")}
-          spellCheck={false}
-        />
-        {sampleText !== t("preview.defaultSample") && (
+      {!trash && (
+        <>
+        <div className="topbar-field topbar-sample" data-tour="sample">
+          <Type size={14} strokeWidth={1.5} className="field-icon" />
+          <input
+            value={sampleText}
+            onChange={(e) => setSampleText(e.target.value)}
+            placeholder={t("top.samplePlaceholder")}
+            aria-label={t("top.sampleAria")}
+            spellCheck={false}
+          />
+          {sampleText !== t("preview.defaultSample") && (
+            <button
+              className="search-clear sample-reset"
+              onClick={() => setSampleText(t("preview.defaultSample"))}
+              aria-label={t("top.resetSample")}
+              title={t("top.resetSample")}
+            >
+              <RotateCcw size={12} strokeWidth={2} />
+            </button>
+          )}
           <button
-            className="search-clear sample-reset"
-            onClick={() => setSampleText(t("preview.defaultSample"))}
-            aria-label={t("top.resetSample")}
-            title={t("top.resetSample")}
+            className={`case-toggle ${previewUppercase ? "case-toggle-on" : ""}`}
+            aria-label={t("top.uppercase")}
+            aria-pressed={previewUppercase}
+            title={t("top.uppercase")}
+            onClick={() => setPreviewUppercase(!previewUppercase)}
           >
-            <RotateCcw size={12} strokeWidth={2} />
+            AA
           </button>
-        )}
-        <button
-          className={`case-toggle ${previewUppercase ? "case-toggle-on" : ""}`}
-          aria-label={t("top.uppercase")}
-          aria-pressed={previewUppercase}
-          title={t("top.uppercase")}
-          onClick={() => setPreviewUppercase(!previewUppercase)}
-        >
-          AA
-        </button>
-      </div>
+        </div>
 
-      {stacked && <span className="topbar-break" aria-hidden="true" />}
+        {stacked && <span className="topbar-break" aria-hidden="true" />}
 
-      <div className="topbar-size" data-tour="size" style={{ "--fill": `${fill}%` } as CSSProperties}>
-        <input
-          type="range"
-          min={0}
-          max={SIZES.length - 1}
-          step={1}
-          value={sizeIndex}
-          onChange={(e) => setSizeIndex(Number(e.target.value))}
-          aria-label={t("top.sizeAria")}
-        />
-        <span className="size-value tabular">{SIZES[sizeIndex]}</span>
-      </div>
+        <div className="topbar-size" data-tour="size" style={{ "--fill": `${fill}%` } as CSSProperties}>
+          <input
+            type="range"
+            min={0}
+            max={SIZES.length - 1}
+            step={1}
+            value={sizeIndex}
+            onChange={(e) => setSizeIndex(Number(e.target.value))}
+            aria-label={t("top.sizeAria")}
+          />
+          <span className="size-value tabular">{SIZES[sizeIndex]}</span>
+        </div>
 
-      {!(online && nerd) && <FilterMenu />}
+        {!(online && nerd) && <FilterMenu />}
 
-      {!(online && nerd) && <SortMenu />}
+        {!(online && nerd) && <SortMenu />}
 
-      {!online && <CompareButton />}
+        {!online && <CompareButton />}
 
-      <RescanButton />
+        <RescanButton />
 
-      {uploadable && <UploadButton />}
+        {uploadable && <UploadButton />}
 
-      {listing && <SelectAllButton />}
+        {listing && <SelectAllButton />}
 
-      {viewMode === "grid" && !online && <ExpandStylesButton />}
+        {viewMode === "grid" && !online && <ExpandStylesButton />}
 
-      <div className="view-toggle" data-tour="views" role="tablist" aria-label={t("top.viewMode")}>
-        {(["grid", "list", "cards"] as const).map((mode) => (
-          <motion.button
-            key={mode}
-            role="tab"
-            aria-label={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
-            title={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
-            aria-selected={viewMode === mode}
-            className={`view-btn ${viewMode === mode ? "view-btn-active" : ""}`}
-            onClick={() => setViewMode(mode)}
-            whileTap={{ scale: 0.94 }}
-          >
-            {mode === "grid" ? (
-              <LayoutGrid size={15} strokeWidth={1.5} />
-            ) : mode === "list" ? (
-              <List size={15} strokeWidth={1.5} />
-            ) : (
-              <GalleryVerticalEnd size={15} strokeWidth={1.5} />
-            )}
-          </motion.button>
-        ))}
-      </div>
+        <div className="view-toggle" data-tour="views" role="tablist" aria-label={t("top.viewMode")}>
+          {(["grid", "list", "cards"] as const).map((mode) => (
+            <motion.button
+              key={mode}
+              role="tab"
+              aria-label={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
+              title={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
+              aria-selected={viewMode === mode}
+              className={`view-btn ${viewMode === mode ? "view-btn-active" : ""}`}
+              onClick={() => setViewMode(mode)}
+              whileTap={{ scale: 0.94 }}
+            >
+              {mode === "grid" ? (
+                <LayoutGrid size={15} strokeWidth={1.5} />
+              ) : mode === "list" ? (
+                <List size={15} strokeWidth={1.5} />
+              ) : (
+                <GalleryVerticalEnd size={15} strokeWidth={1.5} />
+              )}
+            </motion.button>
+          ))}
+        </div>
+        </>
+      )}
     </motion.header>
   );
 }

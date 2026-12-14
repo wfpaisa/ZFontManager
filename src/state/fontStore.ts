@@ -138,6 +138,8 @@ interface FontStore {
   onlineLicense: string | null;
   onlineVariableOnly: boolean;
   onlineInstalledOnly: boolean;
+  /** The family whose details are open or loading, so its card can stand out. */
+  onlineOpenId: string | null;
   onlineDetail: OnlineFamilyDetail | null;
   onlineDetailLoading: boolean;
   onlinePreviewPath: string | null;
@@ -421,6 +423,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   onlineLicense: null,
   onlineVariableOnly: false,
   onlineInstalledOnly: false,
+  onlineOpenId: null,
   onlineDetail: null,
   onlineDetailLoading: false,
   onlinePreviewPath: null,
@@ -1555,11 +1558,12 @@ export const useFontStore = create<FontStore>((set, get) => ({
   setOnlineInstalledOnly: (onlineInstalledOnly) => set({ onlineInstalledOnly }),
 
   openOnlineFamily: async (id) => {
-    set({ onlineDetailLoading: true, onlineDetail: null, onlinePreviewPath: null });
+    set({ onlineOpenId: id, onlineDetailLoading: true, onlineDetail: null, onlinePreviewPath: null });
     try {
       const detail = await ipc.onlineFamily(id);
       set({ onlineDetail: detail, onlineDetailLoading: false });
     } catch (e) {
+      if (get().onlineOpenId === id) set({ onlineOpenId: null });
       set({ onlineDetailLoading: false });
       toast.error(t("toast.onlineDetailFailed"), String(e));
       return;
@@ -1577,7 +1581,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
     if (onlineDetail && onlineDownloading !== onlineDetail.id) {
       void ipc.onlineClearStaging(onlineDetail.id);
     }
-    set({ onlineDetail: null, onlinePreviewPath: null });
+    set({ onlineOpenId: null, onlineDetail: null, onlinePreviewPath: null });
   },
 
   installOnlineFamily: async (id) => {
@@ -1591,7 +1595,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
         await get().setFamilyTags(res.family, [...existing, "Online"]);
       }
       await ipc.onlineClearStaging(id);
-      set({ onlineDetail: null, onlinePreviewPath: null });
+      set({ onlineOpenId: null, onlineDetail: null, onlinePreviewPath: null });
     } catch (e) {
       toast.error(t("toast.onlineDownloadFailed"), String(e));
     } finally {

@@ -74,6 +74,7 @@ function GoogleBrowser() {
   const storedSort = useFontStore((s) => s.onlineSort);
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
   const downloading = useFontStore((s) => s.onlineDownloading);
+  const openId = useFontStore((s) => s.onlineOpenId);
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
@@ -174,6 +175,7 @@ function GoogleBrowser() {
             <OnlineCard
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
+              open={openId === f.id}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}
@@ -183,6 +185,7 @@ function GoogleBrowser() {
             <OnlineRow
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
+              open={openId === f.id}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={rowSample}
               busy={downloading === f.id}
@@ -195,6 +198,7 @@ function GoogleBrowser() {
             <OnlineTile
               f={f}
               installed={isGoogleInstalled(installedNames, f.family)}
+              open={openId === f.id}
               text={previewText(sampleText, f.family, previewUppercase)}
               size={size}
               onOpen={() => void openFamily(f.id)}
@@ -223,6 +227,8 @@ function styleTotal(f: OnlineFamily): number {
 interface OnlineItemProps {
   f: OnlineFamily;
   installed: boolean;
+  /** Its details are open in the side panel. */
+  open: boolean;
   onOpen: () => void;
 }
 
@@ -233,16 +239,17 @@ function useSample(f: OnlineFamily, ref: React.RefObject<Element | null>) {
 }
 
 // Same look as the library's FamilyCard: one wide card per family.
-function OnlineCard({ f, installed, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
+function OnlineCard({ f, installed, open, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
   const preview = useSample(f, ref);
   return (
     <motion.article
       ref={ref}
-      className="family-card"
+      className={`family-card ${open ? "card-selected" : ""}`}
       tabIndex={0}
       role="button"
+      aria-pressed={open}
       aria-label={f.family}
       onClick={onOpen}
       onKeyDown={openKeys(onOpen)}
@@ -280,6 +287,7 @@ function OnlineCard({ f, installed, text, size, onOpen }: OnlineItemProps & { te
 function OnlineRow({
   f,
   installed,
+  open,
   text,
   size,
   busy,
@@ -293,8 +301,9 @@ function OnlineRow({
   return (
     <div
       ref={ref as React.RefObject<HTMLDivElement>}
-      className="list-row online-cols"
+      className={`list-row online-cols ${open ? "row-selected" : ""}`}
       role="button"
+      aria-pressed={open}
       tabIndex={0}
       aria-label={f.family}
       style={{ width: "100%", height: "100%" }}
@@ -326,16 +335,17 @@ function OnlineRow({
 }
 
 // Same look as the library's cover tiles.
-function OnlineTile({ f, installed, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
+function OnlineTile({ f, installed, open, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
   const preview = useSample(f, ref);
   return (
     <article
       ref={ref}
-      className="cover-card"
+      className={`cover-card ${open ? "card-selected" : ""}`}
       tabIndex={0}
       role="button"
+      aria-pressed={open}
       aria-label={f.family}
       onClick={onOpen}
       onKeyDown={openKeys(onOpen)}

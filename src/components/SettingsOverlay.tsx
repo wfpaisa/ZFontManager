@@ -311,7 +311,7 @@ function ConnectionsPage() {
             on={settings.onlineFontsEnabled}
             onChange={(on) => {
               void updateSettings({ ...settings, onlineFontsEnabled: on });
-              if (!on) useFontStore.setState({ onlineFamilies: null, onlineDetail: null });
+              if (!on) useFontStore.setState({ onlineFamilies: null, onlineDetail: null, onlineOpenId: null });
             }}
             label={t("settings.onlineEnable")}
           />

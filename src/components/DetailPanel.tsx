@@ -1,14 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
 import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
-import { PANEL_DEFAULT_WIDTH, PANEL_MAX_RATIO } from "../lib/sidebarLayout";
+import { PANEL_MAX_RATIO } from "../lib/sidebarLayout";
+import { PanelResizer } from "./PanelResizer";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
@@ -633,26 +634,6 @@ export function DetailPanel() {
   const previewUppercase = useFontStore((s) => s.previewUppercase);
 
   const panelWidth = useFontStore((s) => s.panelWidth);
-  const setPanelWidth = useFontStore((s) => s.setPanelWidth);
-  const dragging = useRef(false);
-
-  const onResizeDown = useCallback(
-    (e: React.PointerEvent) => {
-      dragging.current = true;
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
-      const onMove = (ev: PointerEvent) => {
-        if (dragging.current) setPanelWidth(window.innerWidth - ev.clientX);
-      };
-      const onUp = () => {
-        dragging.current = false;
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-    },
-    [setPanelWidth],
-  );
 
   const family = selectedFamily
     ? familiesFor(fonts, tags).get(selectedFamily) ?? null
@@ -727,16 +708,7 @@ export function DetailPanel() {
           exit={{ x: panelWidth, opacity: 0, transition: panelExit }}
           transition={springSoft}
         >
-          <div
-            className="detail-resize"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={t("detail.resize")}
-            onPointerDown={onResizeDown}
-            onDoubleClick={() => setPanelWidth(PANEL_DEFAULT_WIDTH)}
-          >
-            <GripVertical size={12} strokeWidth={1.5} />
-          </div>
+          <PanelResizer />
 
           <motion.div
             key={family.name}

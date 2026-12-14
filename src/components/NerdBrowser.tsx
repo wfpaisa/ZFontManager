@@ -1,8 +1,7 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, Globe, RefreshCw, X } from "lucide-react";
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { spring, springSnappy } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
@@ -10,13 +9,23 @@ import { usePathFontCss } from "../lib/fontLoader";
 import type { NerdFamily, NerdVariant } from "../lib/ipc";
 import { ago } from "../lib/ago";
 import { previewText } from "../lib/familyState";
-import { ONLINE_GAP, onlineColumns, onlineLayout } from "../lib/onlineLayout";
+import { coverHue } from "../lib/coverGrid";
+import { onlineLayout } from "../lib/onlineLayout";
+import { OnlineScroller } from "./OnlineScroller";
 
 const REPO = "https://github.com/ryanoasis/nerd-fonts";
 const VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
 
 function compact(s: string): string {
   return s.toLowerCase().replace(/\s+/g, "");
+}
+
+function openOnKey(e: React.KeyboardEvent, open: () => void) {
+  if (e.target !== e.currentTarget) return;
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    open();
+  }
 }
 
 function mb(bytes: number): string {
@@ -63,36 +72,6 @@ export function NerdBrowser() {
       (f) => compact(f.family).includes(q) || compact(f.original).includes(q) || compact(f.id).includes(q),
     );
   }, [families, query]);
-
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [cols, setCols] = useState(3);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const measure = () => {
-      const w = el.clientWidth;
-      if (w > 0) setCols(onlineColumns(w, layout));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [families, layout]);
-
-  const rowGap = ONLINE_GAP;
-  const rowHeight = layout === "list" ? 56 : 148;
-  const rowCount = Math.ceil(visible.length / cols);
-
-  const virtualizer = useVirtualizer({
-    count: rowCount,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowHeight,
-    overscan: 3,
-  });
-
-  useEffect(() => {
-    virtualizer.measure();
-  }, [virtualizer, cols, visible.length]);
 
   const isInstalled = (f: NerdFamily) => {
     const prefix = compact(f.patchedName);
@@ -144,58 +123,77 @@ export function NerdBrowser() {
           <p>{t("online.noMatchBody")}</p>
         </div>
       ) : (
-        <div ref={scrollRef} className="online-grid-scroll">
-          <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-            {virtualizer.getVirtualItems().map((vRow) => {
-              const start = vRow.index * cols;
-              const slice = visible.slice(start, start + cols);
-              return (
-                <div
-                  key={vRow.key}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: vRow.size - rowGap,
-                    transform: `translateY(${vRow.start}px)`,
-                    display: "grid",
-                    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                    gap: rowGap,
-                  }}
-                >
-                  {slice.map((f) => (
-                    <article
-                      key={f.id}
-                      className={`family-card online-card${layout === "list" ? " online-card-list nerd-card" : ""}`}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={f.family}
-                      onClick={() => void openFamily(f.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          void openFamily(f.id);
-                        }
-                      }}
-                    >
-                      <div className="card-head">
-                        <span className="card-name">{f.family}</span>
-                        <span className="card-spacer" />
-                        {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
-                      </div>
-                      <div className="online-card-meta">
-                        <span>{f.original}</span>
-                        <span>· {f.licenseShort}</span>
-                      </div>
-                      {f.description && <p className="nerd-desc">{f.description}</p>}
-                    </article>
-                  ))}
+        <OnlineScroller
+          items={visible}
+          layout={layout}
+          getKey={(f) => f.id}
+          cardEstimate={150}
+          listClass="online-cols online-cols-nerd"
+          listHeader={
+            <>
+              <span>{t("list.family")}</span>
+              <span />
+              <span>{t("detail.license")}</span>
+              <span />
+            </>
+          }
+          renderCard={(f) => (
+            <motion.article
+              className="family-card"
+              tabIndex={0}
+              role="button"
+              aria-label={f.family}
+              onClick={() => void openFamily(f.id)}
+              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
+              whileHover={{ y: -1 }}
+              transition={spring}
+            >
+              <header className="card-head">
+                <span className="card-name">{f.family}</span>
+                <span className="card-count">{f.original}</span>
+                <span className="card-spacer" />
+                <span className="card-count">{f.licenseShort}</span>
+                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+              </header>
+              {f.description && <p className="nerd-desc">{f.description}</p>}
+            </motion.article>
+          )}
+          renderRow={(f) => (
+            <button
+              className="list-row online-cols online-cols-nerd"
+              style={{ width: "100%", height: "100%" }}
+              onClick={() => void openFamily(f.id)}
+            >
+              <span className="row-name">{f.family}</span>
+              <span className="col-text">{f.original}</span>
+              <span className="col-text">{f.licenseShort}</span>
+              <span className="col-status">
+                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+              </span>
+            </button>
+          )}
+          renderTile={(f) => (
+            <article
+              className="cover-card"
+              tabIndex={0}
+              role="button"
+              aria-label={f.family}
+              onClick={() => void openFamily(f.id)}
+              onKeyDown={(e) => openOnKey(e, () => void openFamily(f.id))}
+            >
+              <div className="cover-art" style={{ ["--cover-hue" as string]: coverHue(f.family) }}>
+                <span className="cover-specimen nerd-tile-desc">{f.description || f.original}</span>
+              </div>
+              <footer className="cover-foot">
+                <div className="cover-titles">
+                  <span className="card-name">{f.family}</span>
+                  <span className="cover-meta">{f.original}</span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+                {isInstalled(f) && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+              </footer>
+            </article>
+          )}
+        />
       )}
 
       <AnimatePresence>

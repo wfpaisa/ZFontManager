@@ -4051,9 +4051,22 @@ h2.detail-title.copy-name {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 18px 20px;
-  gap: 12px;
+  gap: 0;
   overflow: hidden;
+}
+/* The scrollers are the library's own grid, list and cards containers and
+   bring their own padding; they fill what is left under the meta line. */
+.online-view > .grid-scroll,
+.online-view > .list-wrap {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.online-view > .list-wrap {
+  margin: 6px 20px 18px;
+}
+.online-view > .empty-state {
+  flex: 1;
 }
 .online-chip {
   font-size: var(--fs-11);
@@ -4077,12 +4090,32 @@ h2.detail-title.copy-name {
   box-shadow: none;
 }
 .online-meta {
+  padding: 0 20px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   font-size: var(--fs-11);
   color: var(--text-tertiary);
+}
+/* List view columns: family | styles | category | licence | in library */
+.online-cols {
+  grid-template-columns: minmax(0, 1fr) 72px 130px 90px 110px;
+}
+.online-cols .col-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.row-badge {
+  margin-right: 8px;
+}
+.card-count {
+  flex-shrink: 0;
+  font-size: var(--fs-11);
+  color: var(--text-tertiary);
+  white-space: nowrap;
 }
 .online-refresh {
   display: inline-flex;
@@ -4102,77 +4135,16 @@ h2.detail-title.copy-name {
   margin-left: auto;
   font-size: var(--fs-10);
 }
-.online-grid-scroll {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  padding-bottom: 20px;
-}
-.online-grid {
-  flex: 1;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  grid-auto-rows: max-content;
-  gap: 12px;
-  align-content: start;
-  padding-bottom: 20px;
-}
-.online-card {
-  display: block;
-}
-.online-card:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 2px;
-}
-.online-card-preview {
-  display: flex;
-  align-items: center;
-  margin-top: 8px;
-  overflow: hidden;
-  line-height: 1.35;
-  color: var(--text-primary);
-}
-.online-card-text {
-  color: var(--specimen);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .online-card-none {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
 }
-/* List view: one line per family, name | preview | details. */
-.online-card-list {
-  display: grid;
-  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
+.online-cols-nerd {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px 110px;
 }
-.online-card-list .online-card-preview,
-.online-card-list .online-card-meta {
-  margin-top: 0;
-}
-.online-card-list .online-card-meta {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
-.online-card-list.nerd-card {
-  grid-template-columns: minmax(140px, 220px) minmax(120px, 200px) minmax(0, 1fr);
-}
-.online-card-list .nerd-desc {
-  margin-top: 0;
-  -webkit-line-clamp: 1;
-}
-.online-card-meta {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-  font-size: var(--fs-11);
-  color: var(--text-tertiary);
+.nerd-tile-desc {
+  font-size: var(--fs-13);
+  line-height: 1.4;
 }
 .online-badge-have {
   color: var(--success);

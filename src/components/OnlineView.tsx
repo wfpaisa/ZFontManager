@@ -1,13 +1,14 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, motion } from "motion/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Download, ExternalLink, Globe, RefreshCw, Settings2, X } from "lucide-react";
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { spring, springSnappy, staggerDelay } from "../design/springs";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
+import { spring, springSnappy } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
-import { ONLINE_GAP, onlineColumns, onlineLayout, type OnlineLayout } from "../lib/onlineLayout";
+import { coverHue } from "../lib/coverGrid";
+import { onlineLayout } from "../lib/onlineLayout";
+import { OnlineScroller } from "./OnlineScroller";
 import { usePathFontCss } from "../lib/fontLoader";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
 import type { OnlineFamily } from "../lib/ipc";
@@ -112,44 +113,8 @@ function GoogleBrowser() {
     return out;
   }, [families, query, category, license, variableOnly, sort]);
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [cols, setCols] = useState(3);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const measure = () => {
-      const w = el.clientWidth;
-      if (w > 0) setCols(onlineColumns(w, layout));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [families, layout]);
-
-  const previewSize = Math.min(SIZES[sizeIndex], layout === "cards" ? 48 : 32);
-  const rowGap = ONLINE_GAP;
-  // A list row is a single line; a grid tile or card also holds the name and meta lines.
-  const rowHeight = Math.round(previewSize * 1.35) + (layout === "list" ? 28 : 108);
-  const rowCount = Math.ceil(visible.length / cols);
-
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    setSettled(false);
-    const id = window.setTimeout(() => setSettled(true), 900);
-    return () => window.clearTimeout(id);
-  }, [visible]);
-
-  const virtualizer = useVirtualizer({
-    count: rowCount,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => rowHeight,
-    overscan: 3,
-  });
-
-  useEffect(() => {
-    virtualizer.measure();
-  }, [virtualizer, rowHeight, cols, visible.length]);
+  const size = SIZES[sizeIndex];
+  const cardEstimate = 120 + size * 1.5;
 
   if (error && !families) {
     return (
@@ -191,44 +156,47 @@ function GoogleBrowser() {
           <p>{t("online.noMatchBody")}</p>
         </div>
       ) : (
-        <div ref={scrollRef} className="online-grid-scroll">
-          <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-            {virtualizer.getVirtualItems().map((vRow) => {
-              const start = vRow.index * cols;
-              const slice = visible.slice(start, start + cols);
-              return (
-                <div
-                  key={vRow.key}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: vRow.size - rowGap,
-                    transform: `translateY(${vRow.start}px)`,
-                    display: "grid",
-                    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                    gap: rowGap,
-                  }}
-                >
-                  {slice.map((f, j) => (
-                    <OnlineCard
-                      key={f.id}
-                      f={f}
-                      layout={layout}
-                      index={start + j}
-                      animateIn={!settled}
-                      installed={installedNames.has(f.family.toLowerCase())}
-                      text={previewText(sampleText, f.family, previewUppercase)}
-                      size={previewSize}
-                      onOpen={() => void openFamily(f.id)}
-                    />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <OnlineScroller
+          items={visible}
+          layout={layout}
+          getKey={(f) => f.id}
+          cardEstimate={cardEstimate}
+          listClass="online-cols"
+          listHeader={
+            <>
+              <span>{t("list.family")}</span>
+              <span className="col-styles">{t("list.styles")}</span>
+              <span>{t("online.categories")}</span>
+              <span>{t("detail.license")}</span>
+              <span />
+            </>
+          }
+          renderCard={(f) => (
+            <OnlineCard
+              f={f}
+              installed={installedNames.has(f.family.toLowerCase())}
+              text={previewText(sampleText, f.family, previewUppercase)}
+              size={size}
+              onOpen={() => void openFamily(f.id)}
+            />
+          )}
+          renderRow={(f) => (
+            <OnlineRow
+              f={f}
+              installed={installedNames.has(f.family.toLowerCase())}
+              onOpen={() => void openFamily(f.id)}
+            />
+          )}
+          renderTile={(f) => (
+            <OnlineTile
+              f={f}
+              installed={installedNames.has(f.family.toLowerCase())}
+              text={previewText(sampleText, f.family, previewUppercase)}
+              size={size}
+              onOpen={() => void openFamily(f.id)}
+            />
+          )}
+        />
       )}
 
       <AnimatePresence>
@@ -341,68 +309,132 @@ function GoogleBrowser() {
   );
 }
 
-function OnlineCard({
-  f,
-  layout,
-  index,
-  animateIn,
-  installed,
-  text,
-  size,
-  onOpen,
-}: {
+function openKeys(onOpen: () => void) {
+  return (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onOpen();
+    }
+  };
+}
+
+function styleTotal(f: OnlineFamily): number {
+  return f.weights.length * f.styles.length;
+}
+
+interface OnlineItemProps {
   f: OnlineFamily;
-  layout: OnlineLayout;
-  index: number;
-  animateIn: boolean;
   installed: boolean;
-  text: string;
-  size: number;
   onOpen: () => void;
-}) {
+}
+
+// The sample line shared by the wide card and the cover tile. The font is a
+// small preview file fetched when the item scrolls into view.
+function useSample(f: OnlineFamily, ref: React.RefObject<Element | null>) {
+  return useCardPreview(f.id, ref, f.subsets.includes("latin"));
+}
+
+// Same look as the library's FamilyCard: one wide card per family.
+function OnlineCard({ f, installed, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
   const t = useT();
   const ref = useRef<HTMLElement>(null);
-  const preview = useCardPreview(f.id, ref, f.subsets.includes("latin"));
+  const preview = useSample(f, ref);
   return (
     <motion.article
       ref={ref}
-      className={`family-card online-card${layout === "list" ? " online-card-list" : ""}`}
+      className="family-card"
       tabIndex={0}
       role="button"
       aria-label={f.family}
-      initial={animateIn ? { opacity: 0, y: 8 } : false}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...spring, delay: staggerDelay(Math.min(index, 24)) }}
       onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
+      onKeyDown={openKeys(onOpen)}
+      whileHover={{ y: -1 }}
+      transition={spring}
     >
-      <div className="card-head">
-        <span className="card-name">{f.family}</span>
-        <span className="card-spacer" />
+      <header className="card-head">
         {f.variable && <span className="badge badge-variable">VAR</span>}
+        <span className="card-name">{f.family}</span>
+        <span className="card-count tabular">{t("online.styleCount", { count: styleTotal(f) })}</span>
+        <span className="card-spacer" />
+        <span className="card-count">
+          {t(catKey(f.category))} · {licenseShort(f.license)}
+        </span>
         {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+      </header>
+      <div className="card-preview-wrap">
+        <div className="card-preview" style={{ minHeight: size * 1.35 }}>
+          {preview === "loaded" ? (
+            <p className="preview-text" style={{ fontFamily: `"${cardFontName(f.id)}"`, fontSize: size }}>
+              {text}
+            </p>
+          ) : preview === "pending" ? (
+            <span className="skeleton preview-skeleton" style={{ height: size * 1.1 }} />
+          ) : (
+            <p className="preview-text preview-failed">{t("online.openForPreview")}</p>
+          )}
+        </div>
       </div>
-      <div className="online-card-preview" style={{ fontSize: size, height: Math.round(size * 1.35) }} aria-hidden="true">
+    </motion.article>
+  );
+}
+
+// Same columns as the library's FontList rows.
+function OnlineRow({ f, installed, onOpen }: OnlineItemProps) {
+  const t = useT();
+  return (
+    <button className="list-row online-cols" style={{ width: "100%", height: "100%" }} onClick={onOpen}>
+      <span className="row-name">
+        {f.variable && <span className="badge badge-variable row-badge">VAR</span>}
+        {f.family}
+      </span>
+      <span className="col-styles tabular">{styleTotal(f)}</span>
+      <span className="col-text">{t(catKey(f.category))}</span>
+      <span className="col-text">{licenseShort(f.license)}</span>
+      <span className="col-status">
+        {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+      </span>
+    </button>
+  );
+}
+
+// Same look as the library's cover tiles.
+function OnlineTile({ f, installed, text, size, onOpen }: OnlineItemProps & { text: string; size: number }) {
+  const t = useT();
+  const ref = useRef<HTMLElement>(null);
+  const preview = useSample(f, ref);
+  return (
+    <article
+      ref={ref}
+      className="cover-card"
+      tabIndex={0}
+      role="button"
+      aria-label={f.family}
+      onClick={onOpen}
+      onKeyDown={openKeys(onOpen)}
+    >
+      <div className="cover-art" style={{ ["--cover-hue" as string]: coverHue(f.family) }}>
         {preview === "loaded" ? (
-          <span className="online-card-text" style={{ fontFamily: `"${cardFontName(f.id)}"` }}>
+          <span
+            className="cover-specimen"
+            style={{ fontFamily: `"${cardFontName(f.id)}"`, fontSize: Math.min(size, 44) }}
+          >
             {text}
           </span>
         ) : preview === "pending" ? (
-          <span className="skeleton preview-skeleton" />
+          <span className="skeleton preview-skeleton" style={{ width: "70%" }} />
         ) : (
           <span className="online-card-none">{t("online.openForPreview")}</span>
         )}
       </div>
-      <div className="online-card-meta">
-        <span>{t(catKey(f.category))}</span>
-        <span>· {t("online.styleCount", { count: f.weights.length * f.styles.length })}</span>
-        <span>· {licenseShort(f.license)}</span>
-      </div>
-    </motion.article>
+      <footer className="cover-foot">
+        <div className="cover-titles">
+          <span className="card-name">{f.family}</span>
+          <span className="cover-meta tabular">{t("online.styleCount", { count: styleTotal(f) })}</span>
+        </div>
+        {f.variable && <span className="badge badge-variable">VAR</span>}
+        {installed && <span className="badge online-badge-have">{t("online.inLibrary")}</span>}
+      </footer>
+    </article>
   );
 }

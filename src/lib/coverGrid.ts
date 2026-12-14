@@ -16,3 +16,10 @@ export function coverGeometry(width: number): CoverGeometry {
   const tile = (inner - COVER_GAP * (cols - 1)) / cols;
   return { cols, rowHeight: Math.round(tile * 0.75 + COVER_FOOTER + COVER_GAP) };
 }
+
+/** A stable hue (0-359) for a family name, used to tint cover tiles without a cover image. */
+export function coverHue(name: string): number {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  return h;
+}

@@ -13,13 +13,7 @@ import { useT } from "../lib/i18n";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
 import { previewText } from "../lib/familyState";
-import { COVER_GAP as GAP, coverGeometry } from "../lib/coverGrid";
-
-function hue(name: string): number {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-  return h;
-}
+import { COVER_GAP as GAP, coverGeometry, coverHue as hue } from "../lib/coverGrid";
 
 const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; cover: string | undefined }) {
   const t = useT();

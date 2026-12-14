@@ -1,8 +1,7 @@
-import { AnimatePresence, motion } from "motion/react";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, Globe, RefreshCw, Settings2, X } from "lucide-react";
+import { motion } from "motion/react";
+import { Globe, RefreshCw, Settings2 } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef } from "react";
-import { spring, springSnappy } from "../design/springs";
+import { spring } from "../design/springs";
 import { SIZES, useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
 import { licenseShort, onlineCatKey as catKey } from "../lib/onlineFilters";
@@ -10,7 +9,6 @@ import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
-import { usePathFontCss } from "../lib/fontLoader";
 import { cardFontName, useCardPreview } from "../lib/cardPreview";
 import type { OnlineFamily } from "../lib/ipc";
 import { NerdBrowser } from "./NerdBrowser";
@@ -71,20 +69,14 @@ function GoogleBrowser() {
   const variableOnly = useFontStore((s) => s.onlineVariableOnly);
   const sort = useFontStore((s) => s.sort);
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
-  const detail = useFontStore((s) => s.onlineDetail);
-  const detailLoading = useFontStore((s) => s.onlineDetailLoading);
   const downloading = useFontStore((s) => s.onlineDownloading);
-  const progress = useFontStore((s) => s.onlineProgress);
-  const previewPath = useFontStore((s) => s.onlinePreviewPath);
   const sampleText = useFontStore((s) => s.sampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
-  const previewFamily = usePathFontCss(detail ? detail.id : null, previewPath);
   const installedFamilies = useFontStore((s) => s.fonts);
 
   const load = useFontStore((s) => s.loadOnlineCatalogue);
   const openFamily = useFontStore((s) => s.openOnlineFamily);
-  const closeFamily = useFontStore((s) => s.closeOnlineFamily);
   const install = useFontStore((s) => s.installOnlineFamily);
 
   useEffect(() => {
@@ -207,113 +199,6 @@ function GoogleBrowser() {
           )}
         />
       )}
-
-      <AnimatePresence>
-        {(detail || detailLoading) && (
-          <motion.div
-            className="online-detail-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => !downloading && closeFamily()}
-          >
-            <motion.div
-              className="online-detail"
-              role="dialog"
-              aria-modal="true"
-              aria-label={detail?.family ?? t("online.loadingTitle")}
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={springSnappy}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {detailLoading || !detail ? (
-                <div className="online-detail-loading">{t("online.loadingDetail")}</div>
-              ) : (
-                <>
-                  <div className="online-detail-head">
-                    <div>
-                      <h2 className="online-detail-name">{detail.family}</h2>
-                      <div className="online-detail-sub">
-                        {detail.designer && <span>{t("online.by", { name: detail.designer })}</span>}
-                        <span>· {t(catKey(detail.category))}</span>
-                        <span>· {t("online.fileCount", { count: detail.files.length })}</span>
-                      </div>
-                    </div>
-                    <button className="search-clear" onClick={closeFamily} disabled={!!downloading} aria-label={t("online.close")}>
-                      <X size={14} strokeWidth={2} />
-                    </button>
-                  </div>
-
-                  <div className="online-preview" aria-live="polite">
-                    {previewFamily ? (
-                      <p
-                        className="online-preview-text"
-                        style={{ fontFamily: `"${previewFamily}"`, fontSize: SIZES[sizeIndex] }}
-                      >
-                        {previewText(sampleText, detail.family, previewUppercase)}
-                      </p>
-                    ) : (
-                      <p className="online-preview-text online-preview-pending">
-                        {t("online.previewLoading")}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="online-licence">
-                    <div className="online-licence-row">
-                      <span className="online-licence-name">{detail.licenseName}</span>
-                      <button className="online-link" onClick={() => void openUrl(detail.licenseUrl)}>
-                        {t("online.fullText")} <ExternalLink size={11} strokeWidth={1.5} />
-                      </button>
-                    </div>
-                    {detail.reservedFontName && (
-                      <div className="online-licence-rfn">
-                        {t("online.reservedFontName", { name: detail.reservedFontName })}
-                      </div>
-                    )}
-                    <div className="online-licence-copy detail-mono">{detail.copyright}</div>
-                  </div>
-
-                  <ul className="online-files">
-                    {detail.files.map((f) => (
-                      <li key={f.filename}>
-                        <span>{f.fullName || f.postScriptName}</span>
-                        <span className="detail-mono online-file-name">{f.filename}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="online-detail-foot">
-                    <span className="online-source detail-mono">
-                      {t("online.sourceLine", { dir: detail.sourceDir, id: detail.id.replace(/-/g, "") })}
-                    </span>
-                    <button
-                      className="online-download"
-                      onClick={() => void install(detail.id)}
-                      disabled={!!downloading}
-                    >
-                      {downloading === detail.id ? (
-                        <>
-                          <RefreshCw size={14} strokeWidth={1.5} className="spin" />
-                          {progress && progress.total > 0
-                            ? t("online.downloadingProgress", { done: progress.done, total: progress.total })
-                            : t("online.downloading")}
-                        </>
-                      ) : (
-                        <>
-                          <Download size={14} strokeWidth={1.5} /> {t("online.addToLibrary")}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

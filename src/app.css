@@ -4201,48 +4201,14 @@ div.list-row {
   background: var(--accent);
   box-shadow: none;
 }
-.online-detail-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(var(--scrim-rgb), 0.55);
-  backdrop-filter: blur(6px);
-}
-.online-detail {
-  width: min(560px, 100%);
-  max-height: min(80vh, 720px);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px 22px;
-  border-radius: var(--r-lg);
-  background: var(--panel-bg);
-  border: 1px solid var(--line-strong);
-  box-shadow:
-    var(--shadow-mass),
-    0 30px 80px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-}
 .online-detail-loading {
   padding: 40px 0;
   text-align: center;
   color: var(--text-secondary);
   font-size: var(--fs-13);
 }
-.online-detail-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.online-detail-name {
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  margin: 0;
+.online-panel {
+  min-height: 100%;
 }
 .online-detail-sub {
   display: flex;
@@ -4317,8 +4283,6 @@ div.list-row {
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4344,7 +4308,12 @@ div.list-row {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 4px;
+  padding: 12px 0 4px;
+  /* The install button stays in reach while the panel scrolls. */
+  position: sticky;
+  bottom: -24px;
+  margin-top: auto;
+  background: var(--panel-bg);
 }
 .online-source {
   font-size: var(--fs-10);

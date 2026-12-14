@@ -1,24 +1,17 @@
-import { AnimatePresence, motion } from "motion/react";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { Download, ExternalLink, Globe, RefreshCw, X } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { spring, springSnappy } from "../design/springs";
-import { SIZES, useFontStore } from "../state/fontStore";
+import { motion } from "motion/react";
+import { Globe, RefreshCw } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo } from "react";
+import { spring } from "../design/springs";
+import { useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
-import { usePathFontCss } from "../lib/fontLoader";
-import type { NerdFamily, NerdVariant } from "../lib/ipc";
+import type { NerdFamily } from "../lib/ipc";
 import { ago } from "../lib/ago";
-import { previewText } from "../lib/familyState";
 import { coverHue } from "../lib/coverGrid";
 import { onlineLayout } from "../lib/onlineLayout";
+import { NERD_DEFAULT_VARIANTS } from "./OnlineDetail";
 import { OnlineInstall } from "./OnlineInstall";
 import { OnlineScroller } from "./OnlineScroller";
 
-
-const REPO = "https://github.com/ryanoasis/nerd-fonts";
-const VARIANTS: NerdVariant[] = ["standard", "mono", "propo"];
-// What the detail dialog has ticked when it opens; the quick install uses it too.
-const DEFAULT_VARIANTS: NerdVariant[] = ["standard", "mono"];
 
 function compact(s: string): string {
   return s.toLowerCase().replace(/\s+/g, "");
@@ -32,10 +25,6 @@ function openOnKey(e: React.KeyboardEvent, open: () => void) {
   }
 }
 
-function mb(bytes: number): string {
-  return (bytes / 1048576).toFixed(1);
-}
-
 export function NerdBrowser() {
   const t = useT();
   const families = useFontStore((s) => s.nerdFamilies);
@@ -43,24 +32,15 @@ export function NerdBrowser() {
   const release = useFontStore((s) => s.nerdRelease);
   const loading = useFontStore((s) => s.nerdLoading);
   const error = useFontStore((s) => s.nerdError);
-  const detail = useFontStore((s) => s.nerdDetail);
-  const previewPath = useFontStore((s) => s.nerdPreviewPath);
   const downloading = useFontStore((s) => s.onlineDownloading);
-  const progress = useFontStore((s) => s.onlineProgress);
-  const sampleText = useFontStore((s) => s.sampleText);
-  const previewUppercase = useFontStore((s) => s.previewUppercase);
-  const sizeIndex = useFontStore((s) => s.sizeIndex);
   const installed = useFontStore((s) => s.fonts);
   const load = useFontStore((s) => s.loadNerdCatalogue);
   const openFamily = useFontStore((s) => s.openNerdFamily);
-  const closeFamily = useFontStore((s) => s.closeNerdFamily);
   const install = useFontStore((s) => s.installNerdFamily);
-  const previewFamily = usePathFontCss(detail ? `nerd-${detail.id}` : null, previewPath);
 
   // The top bar search box is the one search field of the Online section.
   const query = useDeferredValue(useFontStore((s) => s.search));
   const layout = useFontStore((s) => onlineLayout(s.viewMode));
-  const [variants, setVariants] = useState<NerdVariant[]>(DEFAULT_VARIANTS);
 
   useEffect(() => {
     if (families === null && !loading && !error) void load(false);
@@ -104,10 +84,6 @@ export function NerdBrowser() {
       </motion.div>
     );
   }
-
-  const busy = detail !== null && downloading === `nerd:${detail.id}`;
-  const toggleVariant = (v: NerdVariant) =>
-    setVariants((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : VARIANTS.filter((x) => x === v || cur.includes(x))));
 
   return (
     <div className="online-view">
@@ -181,7 +157,7 @@ export function NerdBrowser() {
                   installed={isInstalled(f)}
                   busy={downloading === `nerd:${f.id}`}
                   locked={!!downloading}
-                  onInstall={() => void install(f.id, DEFAULT_VARIANTS)}
+                  onInstall={() => void install(f.id, NERD_DEFAULT_VARIANTS)}
                 />
               </span>
             </div>
@@ -209,113 +185,6 @@ export function NerdBrowser() {
           )}
         />
       )}
-
-      <AnimatePresence>
-        {detail && (
-          <motion.div
-            className="online-detail-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => !busy && closeFamily()}
-          >
-            <motion.div
-              className="online-detail"
-              role="dialog"
-              aria-modal="true"
-              aria-label={detail.family}
-              initial={{ opacity: 0, y: 24, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 16, scale: 0.98 }}
-              transition={springSnappy}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="online-detail-head">
-                <div>
-                  <h2 className="online-detail-name">{detail.family}</h2>
-                  <div className="online-detail-sub">
-                    <span>{t("nerd.patchedFrom", { name: detail.original, version: detail.version })}</span>
-                  </div>
-                </div>
-                <button className="search-clear" onClick={closeFamily} disabled={busy} aria-label={t("online.close")}>
-                  <X size={14} strokeWidth={2} />
-                </button>
-              </div>
-
-              <div className="online-preview" aria-live="polite">
-                {previewFamily ? (
-                  <p className="online-preview-text" style={{ fontFamily: `"${previewFamily}"`, fontSize: SIZES[sizeIndex] }}>
-                    {previewText(sampleText, detail.original, previewUppercase)}
-                  </p>
-                ) : (
-                  <p className="online-preview-text online-preview-pending">{t("online.previewLoading")}</p>
-                )}
-              </div>
-              <p className="nerd-note">{t("nerd.previewNote", { name: detail.original })}</p>
-
-              <div className="nerd-variants" role="group" aria-label={t("nerd.variants")}>
-                {VARIANTS.map((v) => (
-                  <label key={v} className="nerd-variant">
-                    <input
-                      type="checkbox"
-                      checked={variants.includes(v)}
-                      onChange={() => toggleVariant(v)}
-                      disabled={busy}
-                    />
-                    <span>{t(`nerd.variant.${v}`, { name: detail.patchedName })}</span>
-                    <span className="nerd-variant-sub">{t(`nerd.variant.${v}Sub`)}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="online-licence">
-                <div className="online-licence-row">
-                  <span className="online-licence-name">{detail.licenseName}</span>
-                  <button
-                    className="online-link"
-                    onClick={() => void openUrl(`${REPO}/tree/${release ?? "master"}/patched-fonts/${detail.id}`)}
-                  >
-                    {t("nerd.licenceFiles")} <ExternalLink size={11} strokeWidth={1.5} />
-                  </button>
-                </div>
-                {detail.reservedName && detail.original !== detail.patchedName && (
-                  <div className="online-licence-rfn">
-                    {t("nerd.rfn", { original: detail.original, patched: detail.patchedName })}
-                  </div>
-                )}
-                {detail.description && <div className="online-licence-copy">{detail.description}</div>}
-              </div>
-
-              <div className="online-detail-foot">
-                <span className="online-source detail-mono">
-                  {t("nerd.sourceLine", { release: release ?? "", file: `${detail.id}.tar.xz` })}
-                </span>
-                <button
-                  className="online-download"
-                  onClick={() => void install(detail.id, variants)}
-                  disabled={!!downloading || variants.length === 0}
-                  title={variants.length === 0 ? t("nerd.pickVariant") : undefined}
-                >
-                  {busy ? (
-                    <>
-                      <RefreshCw size={14} strokeWidth={1.5} className="spin" />
-                      {progress && progress.bytes && progress.total > 0 && progress.done >= progress.total
-                        ? t("nerd.unpacking")
-                        : progress && progress.bytes && progress.total > 0
-                          ? t("nerd.downloadingMb", { done: mb(progress.done), total: mb(progress.total) })
-                          : t("online.downloading")}
-                    </>
-                  ) : (
-                    <>
-                      <Download size={14} strokeWidth={1.5} /> {t("online.addToLibrary")}
-                    </>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

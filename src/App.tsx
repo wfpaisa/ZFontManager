@@ -12,6 +12,7 @@ import { CardView } from "./components/CardView";
 import { FontList } from "./components/FontList";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
+import { OnlineDetailPanel } from "./components/OnlineDetail";
 import { TrashView } from "./components/TrashView";
 import { OnlineView } from "./components/OnlineView";
 import { AboutView } from "./components/AboutView";
@@ -477,6 +478,7 @@ export default function App() {
             </main>
           </div>
           <DetailPanel />
+          <OnlineDetailPanel />
         </div>
       </div>
       <DropZone />
